@@ -46,9 +46,27 @@ Instead of digits counting down, a **disk physically shrinks** — the remaining
 
 | | Screen | What it does |
 | --- | --- | --- |
-| ① | **Timer** | Presets (10 / 15 / 25 / 45 min + custom), the shrinking disk, one 52 px control deck (soundscape · start/pause/resume · reset). Two columns from 650 px. |
-| ② | **History** | Today and week totals, a 7-day heatmap, the last five blocks. Empty cells are grey, never red. |
+| ① | **Timer** | Presets (10 / 15 / 25 / 45 min + custom), the shrinking disk, one quiet body-doubling line (`185 watching dots with you`), one 52 px control deck (soundscape · start/pause/resume · reset). Two columns from 650 px. |
+| ② | **History** | Today and week totals, the generative focus canvas, a 7-day heatmap, the last five blocks. Empty cells are grey, never red; a skipped day leaves no mark on the canvas. |
 | ③ | **Settings** | Haptics, keep-screen-on, theme (system / light / OLED dark), clear local history. |
+
+### Silent body doubling
+
+Starting is the hard part, so the timer never says you are alone: under the disk
+sits one line — a 6 px sage dot and `184 watching dots with you` — with no
+names, no avatars, no chat and no notifications. The count comes from
+`PresenceRepository` (140–240 people, shaped by the hour, this phone added while
+a block runs) and it is a one-line swap to a Cloudflare Worker or Supabase
+endpoint. A missing number is never an error; the line simply holds its space.
+
+### Generative focus canvas
+
+Every finished block becomes a grain on the History screen: placed on the golden
+angle (137.508°), sized and lit by how long it lasted — pale sage seeds for five
+minutes, warm gold blooms with a soft halo for twenty-five and up — so the piece
+only ever grows. Nothing is drawn for a reset block or a day off, and there is no
+red anywhere in the palette it uses. `FocusGardenPainter` + `AppText` caption:
+`12 sessions · 267 min woven`.
 
 ---
 
@@ -57,9 +75,10 @@ Instead of digits counting down, a **disk physically shrinks** — the remaining
 The whole UI follows one written design system: **[`DESIGN.md`](DESIGN.md)** — warm-paper
 canvas, hairline-bordered cards, a floating pill dock, inset segmented capsules, a quiet
 hairline switch and a bento summary row. Chrome stays colourless on purpose so the Fibonacci
-disk is the only saturated thing on screen. Every number lives in one token layer,
+disk is the only saturated thing on screen; the History canvas borrows the same sage-to-gold
+ramp (`GardenColors`) to show finished blocks. Every number lives in one token layer,
 `lib/common/tokens.dart` (`AppSpace`, `AppRadius`, `AppStroke`, `AppPalette`, `AppText`),
-and matches the document one-to-one — screen code contains no raw colour or radius.
+and matches the document one-to-one — screen code contains no raw colour, radius or type size.
 
 ---
 
@@ -90,9 +109,9 @@ lib/
 ├── app.dart                        # MaterialApp + 3-tab shell (IndexedStack)
 ├── common/
 │   ├── constants.dart              # presets, storage keys, sound assets, SoundOption
-│   ├── tokens.dart                 # AppSpace, AppRadius, AppStroke, AppPalette, AppText
+│   ├── tokens.dart                 # AppSpace, AppRadius, AppStroke, AppPalette, AppText, SpiralColors, GardenColors
 │   ├── theme.dart                  # ThemeData assembled from the tokens (light + OLED)
-│   ├── utils.dart                  # formatClock, isSameDay, weekdayLabel
+│   ├── utils.dart                  # formatClock, isSameDay, weekdayLabel, monthLabel
 │   └── sound_player.dart           # just_audio wrapper that never throws
 ├── data/
 │   ├── models/
@@ -103,6 +122,8 @@ lib/
 ├── providers/
 │   ├── timer_provider.dart         # TimerNotifier: state machine, sound, wakelock
 │   ├── session_provider.dart       # sessions + today/week/recent selectors
+│   ├── presence_provider.dart      # silent body doubling: Presence + local/remote repository
+│   ├── garden_provider.dart        # GardenPiece: completed blocks, oldest first
 │   └── settings_provider.dart      # theme / haptics / keep-screen-on
 ├── screens/
 │   ├── timer/timer_screen.dart     # ① presets, disk, controls, sound
@@ -116,6 +137,8 @@ lib/
     ├── quiet_switch.dart           # 46 × 28 sage toggle
     ├── primary_pill.dart           # ink CTA pill (54 standalone / 52 in the deck)
     ├── control_deck.dart           # one 52 px row: sound · action · reset
+    ├── presence_line.dart          # 6 px dot + `184 watching dots with you`
+    ├── focus_garden_painter.dart   # golden-angle focus canvas + its grain geometry
     └── visual_disk_painter.dart    # Fibonacci phyllotaxis disk + VisualDisk
 
 test/
@@ -141,7 +164,7 @@ Useful commands:
 
 ```bash
 flutter analyze    # → No issues found!
-flutter test       # → 16 tests, all passing
+flutter test       # → 34 tests, all passing
 ```
 
 > **Before store submission:** the Android `applicationId` / iOS bundle id are still the
@@ -196,7 +219,9 @@ Private project, not yet licensed for reuse. © 2026 Choi Seongchan.
 - **No-Shame**: 스트릭·벌점·경고 팝업이 아예 없습니다. 중간에 멈추면 아무 일도 일어나지 않습니다.
 - **원탭 시작**: 온보딩·로그인·할 일 입력 없이 앱을 켜면 바로 `Start`.
 - **무료 코어**: 기본 타이머에 페이월을 두지 않는 전략입니다(수익화는 2차에서 테마·사운드팩만).
-- 화면은 3개 — ① 타이머 ② 기록(주간 히트맵) ③ 설정. 태블릿(650px 이상)은 2단 레이아웃.
+- 화면은 3개 — ① 타이머 ② 기록(제너러티브 캔버스 + 주간 히트맵) ③ 설정. 태블릿(650px 이상)은 2단 레이아웃.
+- **무언의 바디 더블링**: 디스크 아래 한 줄, `184 watching dots with you` — 이름·아바타·채팅 없이 "같이 집중하는 사람이 있다"만 전합니다. 타이머가 돌면 내 자리 +1.
+- **제너러티브 아트**: 완료한 블록마다 황금각(137.508°)으로 꽃 한 송이가 쌓여 기록 화면의 작품이 됩니다. 실패·빈 날·빨간색은 없고 오직 쌓이기만 합니다.
 - 스택: Flutter · Riverpod · `ResponsiveLayout` · `shared_preferences` · `just_audio`.
 
 **실행**

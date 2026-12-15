@@ -43,3 +43,23 @@ String weekdayLabel(DateTime date) {
   ];
   return labels[(date.weekday - 1) % 7];
 }
+
+/// `1` -> `Jan`, `12` -> `Dec`. Used for the `since …` note under the piece,
+/// where a month is as precise as anyone needs.
+String monthLabel(DateTime date) {
+  const List<String> labels = <String>[
+    'Jan',
+    'Feb',
+    'Mar',
+    'Apr',
+    'May',
+    'Jun',
+    'Jul',
+    'Aug',
+    'Sep',
+    'Oct',
+    'Nov',
+    'Dec',
+  ];
+  return labels[(date.month - 1) % 12];
+}

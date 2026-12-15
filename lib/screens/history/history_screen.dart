@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../common/tokens.dart';
 import '../../common/utils.dart';
 import '../../data/models/focus_session.dart';
+import '../../providers/garden_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../widgets/app_page_header.dart';
 import '../../widgets/atoms.dart';
+import '../../widgets/focus_garden_painter.dart';
 import '../../widgets/hairline_card.dart';
 
-/// Screen 2. Totals and a week heatmap: collected blocks, never a broken streak.
+/// Screen 2. Totals, the generative piece, and a week heatmap: collected blocks,
+/// never a broken streak.
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
 
@@ -102,7 +105,9 @@ class _HistoryBody extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: AppSpace.xl),
+        const SizedBox(height: AppSpace.lg),
+        const _GardenCard(),
+        const SizedBox(height: AppSpace.lg),
         Row(
           children: <Widget>[
             Text(
@@ -143,6 +148,79 @@ class _HistoryBody extends ConsumerWidget {
               const HairlineDivider(indent: AppSpace.lg),
           ],
       ],
+    );
+  }
+}
+
+/// The hero of the screen: every finished block, woven into one picture.
+///
+/// It sits directly under the two bento tiles because it is the same idea at a
+/// longer scale — a number you can read, then a number you can feel. The canvas
+/// is cropped to a fixed height so the week and the recent blocks still fit on
+/// one 390 × 844 screen.
+class _GardenCard extends ConsumerWidget {
+  const _GardenCard();
+
+  /// Tall enough for the golden-angle arms to read, short enough that `Last 7
+  /// days` and the first recent blocks stay on the first screen.
+  static const double _canvasHeight = 168;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppPalette p = AppPalette.of(context);
+    final GardenPiece piece = ref.watch(gardenPieceProvider);
+    final DateTime? planted = piece.plantedOn;
+    final String sessions = piece.count == 1
+        ? '1 session'
+        : '${piece.count} sessions';
+
+    return HairlineCard(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.lg,
+        AppSpace.md,
+        AppSpace.lg,
+        AppSpace.md,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Row(
+            children: <Widget>[
+              const Eyebrow("This month's piece"),
+              const Spacer(),
+              if (planted != null)
+                Text(
+                  'since ${monthLabel(planted)}',
+                  style: AppText.footnote.copyWith(color: p.inkFaint),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpace.md),
+          SizedBox(
+            height: _canvasHeight,
+            width: double.infinity,
+            child: Semantics(
+              label: piece.isEmpty
+                  ? 'A golden-angle canvas with no grains yet.'
+                  : 'A golden-angle canvas of ${piece.count} finished blocks, '
+                        'each grain sized by how long it lasted.',
+              child: FocusGardenCanvas(grains: piece.grains),
+            ),
+          ),
+          const SizedBox(height: AppSpace.md),
+          Text(
+            '$sessions · ${piece.minutes} min woven',
+            style: AppText.meta.copyWith(color: p.inkFaint),
+          ),
+          if (piece.isEmpty) ...<Widget>[
+            const SizedBox(height: AppSpace.xs),
+            Text(
+              'Your first finished block plants the first seed.',
+              style: AppText.body.copyWith(color: p.inkMuted),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

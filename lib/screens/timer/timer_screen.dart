@@ -7,6 +7,7 @@ import '../../common/constants.dart';
 import '../../common/tokens.dart';
 import '../../common/utils.dart';
 import '../../data/models/timer_status.dart';
+import '../../providers/presence_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/timer_provider.dart';
 import '../../widgets/app_page_header.dart';
@@ -14,6 +15,7 @@ import '../../widgets/atoms.dart';
 import '../../widgets/control_deck.dart';
 import '../../widgets/hairline_card.dart';
 import '../../widgets/inset_segmented.dart';
+import '../../widgets/presence_line.dart';
 import '../../widgets/primary_pill.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/visual_disk_painter.dart';
@@ -33,9 +35,17 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   final List<int> _customPresets = <int>[];
 
   /// The disk is the one element measured in geometry rather than tokens: it
-  /// takes whatever the page width allows, up to this size.
+  /// takes whatever the page width allows, up to this size, and gives ground
+  /// back on a short screen (360 × 640) so the deck never slides under the dock.
   static const double _maxDisk = 346;
-  static const double _minDisk = 220;
+  static const double _minDisk = 200;
+
+  /// Everything on this page that is not the disk: page padding, header, preset
+  /// bar, the meta / presence / hint block, the deck and the dock reserve —
+  /// plus a little air for the three spacers. At 390 × 844 it leaves the disk
+  /// its full 346 px; at 360 × 640 it trims the disk instead of pushing `Start
+  /// focus` behind the floating dock.
+  static const double _mobileChrome = 378;
 
   @override
   Widget build(BuildContext context) {
@@ -66,7 +76,10 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
           final double diskSize = math
-              .min(constraints.maxWidth - AppSpace.page * 2, _maxDisk)
+              .min(
+                math.min(constraints.maxWidth - AppSpace.page * 2, _maxDisk),
+                constraints.maxHeight - _mobileChrome,
+              )
               .clamp(_minDisk, _maxDisk)
               .toDouble();
           return SingleChildScrollView(
@@ -99,7 +112,9 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                     ),
                     const Spacer(),
                     _MetaLine(state: state),
-                    const SizedBox(height: AppSpace.sm),
+                    const SizedBox(height: AppSpace.xs),
+                    const _PresenceRow(),
+                    const SizedBox(height: AppSpace.xs),
                     _HintLine(state: state),
                     const Spacer(),
                     _Deck(state: state),
@@ -142,7 +157,9 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                   ),
                   const SizedBox(height: AppSpace.xl),
                   _MetaLine(state: state),
-                  const SizedBox(height: AppSpace.sm),
+                  const SizedBox(height: AppSpace.xs),
+                  const _PresenceRow(),
+                  const SizedBox(height: AppSpace.xs),
                   _HintLine(state: state),
                 ],
               ),
@@ -402,6 +419,24 @@ class _MetaLine extends StatelessWidget {
       textAlign: TextAlign.center,
       style: AppText.metaLine.copyWith(color: p.inkFaint),
     );
+  }
+}
+
+/// Silent body doubling: the number of people focusing at the same moment,
+/// with this phone counted while a block is actually in flight.
+///
+/// No names, no avatars, no notifications — the line is there so the empty
+/// room is never quite empty, and it is quiet enough to ignore on a good day.
+class _PresenceRow extends ConsumerWidget {
+  const _PresenceRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bool running = ref.watch(
+      timerProvider.select((TimerState state) => state.isRunning),
+    );
+    final Presence? room = ref.watch(presenceProvider).valueOrNull;
+    return PresenceLine(presence: room, active: running);
   }
 }
 

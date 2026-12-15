@@ -399,3 +399,55 @@ class SpiralColors {
   static SpiralColors of(BuildContext context) =>
       Theme.of(context).brightness == Brightness.dark ? dark : light;
 }
+
+/// Particle colours for the generative focus canvas: the picture that grows out
+/// of finished blocks.
+///
+/// One hue per block length — a pale sage seed for the short blocks, a settled
+/// sage leaf for the middle, a warm gold petal for 25 minutes and up — so the
+/// piece records *how* the time was spent without ever drawing a failure. There
+/// is no red in this class on purpose, and no empty-day colour: the canvas only
+/// ever gains a grain.
+class GardenColors {
+  const GardenColors({
+    required this.seed,
+    required this.leaf,
+    required this.gold,
+    required this.halo,
+    required this.loom,
+  });
+
+  /// A 5–14 minute block: the palest sage.
+  final Color seed;
+
+  /// A 15–24 minute block: a settled sage leaf.
+  final Color leaf;
+
+  /// A 25 minute and longer block: the warm gold petal.
+  final Color gold;
+
+  /// The light a long block blooms into.
+  final Color halo;
+
+  /// The two faint guide rings the piece is planted on.
+  final Color loom;
+
+  static const GardenColors light = GardenColors(
+    seed: Color(0xFF9CC0B2),
+    leaf: Color(0xFF5C8F80),
+    gold: Color(0xFFC2A05F),
+    halo: Color(0xFFE3C795),
+    loom: Color(0xFFE9E5DA),
+  );
+
+  static const GardenColors dark = GardenColors(
+    seed: Color(0xFF5E7F74),
+    leaf: Color(0xFF8FBFAF),
+    gold: Color(0xFFDFC08D),
+    halo: Color(0xFF6B5B3E),
+    loom: Color(0xFF23262B),
+  );
+
+  static GardenColors of(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark ? dark : light;
+}

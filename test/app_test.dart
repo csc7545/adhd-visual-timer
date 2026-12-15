@@ -1,11 +1,16 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:adhd_visual_timer/app.dart';
 import 'package:adhd_visual_timer/common/tokens.dart';
 import 'package:adhd_visual_timer/common/utils.dart';
 import 'package:adhd_visual_timer/data/models/focus_session.dart';
 import 'package:adhd_visual_timer/data/models/timer_status.dart';
+import 'package:adhd_visual_timer/providers/garden_provider.dart';
+import 'package:adhd_visual_timer/providers/presence_provider.dart';
 import 'package:adhd_visual_timer/widgets/app_page_header.dart';
+import 'package:adhd_visual_timer/widgets/focus_garden_painter.dart';
 import 'package:adhd_visual_timer/widgets/primary_pill.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +24,33 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<void> pumpRunning(WidgetTester tester) async {
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 300));
+}
+
+/// A stand-in room so the body-doubling line can be asserted exactly.
+class _FakePresence implements PresenceRepository {
+  const _FakePresence(this.count);
+
+  final int count;
+
+  @override
+  Future<int> watchingNow(DateTime now) async => count;
+}
+
+/// A stored block, as the repository would have written it.
+Map<String, dynamic> sessionJson({
+  required String id,
+  required DateTime endedAt,
+  required int minutes,
+  bool completed = true,
+}) {
+  return FocusSession(
+    id: id,
+    startedAt: endedAt.subtract(Duration(minutes: minutes)),
+    endedAt: endedAt,
+    focused: Duration(minutes: minutes),
+    planned: Duration(minutes: minutes),
+    completed: completed,
+  ).toJson();
 }
 
 void main() {
@@ -173,6 +205,11 @@ void main() {
           source.contains('BorderRadius.circular'),
           isFalse,
           reason: '${file.path} writes its own radius; use a widget or AppRadius',
+        );
+        expect(
+          source.contains('fontSize'),
+          isFalse,
+          reason: '${file.path} writes its own type size; use AppText',
         );
       }
     });
@@ -454,5 +491,190 @@ void main() {
     expect(historyTopLeft.dy, timerTopLeft.dy);
     expect(settingsTopLeft.dx, timerTopLeft.dx);
     expect(settingsTopLeft.dy, timerTopLeft.dy);
+  });
+
+  group('silent body doubling', () {
+    test('the local room stays between 140 and 240 all day', () {
+      for (int hour = 0; hour < 24; hour++) {
+        for (final int minute in <int>[0, 17, 40, 59]) {
+          final int count = localWatchingCount(
+            DateTime(2026, 12, 15, hour, minute),
+          );
+          expect(count, inInclusiveRange(140, 240));
+        }
+      }
+    });
+
+    test('the room is busier after dinner than at four in the morning', () {
+      expect(
+        localWatchingCount(DateTime(2026, 12, 15, 21, 10)),
+        greaterThan(localWatchingCount(DateTime(2026, 12, 15, 4, 0))),
+      );
+    });
+
+    test('the sentence counts this phone only while a block runs', () {
+      const Presence alone = Presence(others: 184);
+      expect(alone.sentence, '184 watching dots with you');
+      expect(alone.total, 184);
+      expect(
+        const Presence(others: 184, you: 1).sentence,
+        '185 watching dots with you',
+      );
+      expect(const Presence(others: 0, you: 1).sentence,
+          '1 watching dot with you');
+    });
+
+    testWidgets('the line sits under the disk and adds one when focus starts', (
+      WidgetTester tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(const <String, Object>{});
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: <Override>[
+            presenceRepositoryProvider.overrideWithValue(
+              const _FakePresence(200),
+            ),
+          ],
+          child: const AdhdTimerApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('200 watching dots with you'), findsOneWidget);
+
+      await tester.tap(find.text('Start focus'));
+      await pumpRunning(tester);
+
+      expect(find.text('201 watching dots with you'), findsOneWidget);
+      expect(find.text('200 watching dots with you'), findsNothing);
+    });
+  });
+
+  group('generative focus canvas', () {
+    test('only completed blocks become grains, oldest first', () {
+      final GardenPiece piece = GardenPiece.from(<FocusSession>[
+        FocusSession(
+          id: 'b',
+          startedAt: DateTime(2026, 12, 14, 10),
+          endedAt: DateTime(2026, 12, 14, 10, 25),
+          focused: const Duration(minutes: 25),
+          planned: const Duration(minutes: 25),
+          completed: true,
+        ),
+        FocusSession(
+          id: 'thrown-away',
+          startedAt: DateTime(2026, 12, 15, 9),
+          endedAt: DateTime(2026, 12, 15, 9, 4),
+          focused: const Duration(minutes: 4),
+          planned: const Duration(minutes: 25),
+        ),
+        FocusSession(
+          id: 'a',
+          startedAt: DateTime(2026, 12, 13, 21),
+          endedAt: DateTime(2026, 12, 13, 21, 10),
+          focused: const Duration(minutes: 10),
+          planned: const Duration(minutes: 10),
+          completed: true,
+        ),
+      ]);
+
+      expect(piece.count, 2);
+      expect(piece.minutes, 35);
+      expect(piece.grains.first.id, 'a');
+      expect(piece.grains.last.id, 'b');
+      expect(GardenPiece.from(const <FocusSession>[]).isEmpty, isTrue);
+    });
+
+    test('each grain turns by the golden angle and moves outward', () {
+      const int count = 12;
+      for (int i = 1; i < count; i++) {
+        final Offset previous = FocusGardenPainter.unitOffset(i - 1, count);
+        final Offset current = FocusGardenPainter.unitOffset(i, count);
+        final double before = math.atan2(previous.dy, previous.dx);
+        double step = math.atan2(current.dy, current.dx) - before;
+        step %= 2 * math.pi;
+        if (step < 0) step += 2 * math.pi;
+        expect(step, closeTo(FocusGardenPainter.goldenAngle, 1e-9));
+        expect(
+          current.distance,
+          greaterThan(previous.distance),
+          reason: 'the piece only ever grows outward',
+        );
+      }
+    });
+
+    testWidgets('history weaves the piece and captions it', (
+      WidgetTester tester,
+    ) async {
+      final List<int> minutes = <int>[10, 15, 25, 25, 45, 10, 15, 25, 45, 25, 15, 10];
+      final List<Map<String, dynamic>> rows = <Map<String, dynamic>>[
+        for (int i = 0; i < minutes.length; i++)
+          sessionJson(
+            id: 'session-$i',
+            endedAt: DateTime(2026, 12, 15 - (i ~/ 2), 12 + i % 2, 5),
+            minutes: minutes[i],
+          ),
+        // A block that was thrown away is not a grain.
+        sessionJson(
+          id: 'thrown-away',
+          endedAt: DateTime(2026, 12, 15, 8),
+          minutes: 5,
+          completed: false,
+        ),
+      ];
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'focus_sessions_v1': jsonEncode(rows),
+      });
+
+      await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('dock-history')));
+      await tester.pumpAndSettle();
+
+      expect(find.text("THIS MONTH'S PIECE"), findsOneWidget);
+      expect(find.text('12 sessions · 265 min woven'), findsOneWidget);
+      expect(find.text('since Dec'), findsOneWidget);
+
+      final FocusGardenPainter painter = tester
+          .widget<CustomPaint>(
+            find
+                .descendant(
+                  of: find.byType(FocusGardenCanvas),
+                  matching: find.byType(CustomPaint),
+                )
+                .first,
+          )
+          .painter! as FocusGardenPainter;
+      expect(painter.grains.length, 12);
+    });
+
+    testWidgets('an empty piece still renders its first seed', (
+      WidgetTester tester,
+    ) async {
+      SharedPreferences.setMockInitialValues(const <String, Object>{});
+
+      await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey<String>('dock-history')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('0 sessions · 0 min woven'), findsOneWidget);
+      expect(
+        find.text('Your first finished block plants the first seed.'),
+        findsOneWidget,
+      );
+      final FocusGardenPainter painter = tester
+          .widget<CustomPaint>(
+            find
+                .descendant(
+                  of: find.byType(FocusGardenCanvas),
+                  matching: find.byType(CustomPaint),
+                )
+                .first,
+          )
+          .painter! as FocusGardenPainter;
+      expect(painter.grains, isEmpty);
+      expect(tester.takeException(), isNull);
+    });
   });
 }

@@ -10,9 +10,10 @@ titles) × *Headspace* (warm paper tones, organic softness, friendly voice)
 × 2026 indie/iOS flagship chrome (floating dock, inset segmented capsules, bento
 summary cards).
 
-**Status:** v5 — token-locked, one-row control deck. Every number in this
-document exists once, in `lib/common/tokens.dart`. Screen code contains no
-colour literal and no radius literal (see §11).
+**Status:** v6 — token-locked, one-row control deck, silent body doubling and a
+generative focus canvas. Every number in this document exists once, in
+`lib/common/tokens.dart`. Screen code contains no colour literal, radius literal
+or type size (see §11).
 
 ---
 
@@ -38,6 +39,10 @@ The app is a sheet of warm paper with a sunflower on it.
   ink, hairline or paper.
 - **One header, three screens.** `AppPageHeader` puts the eyebrow, title and
   subtitle on the same pixel on Timer, History and Settings.
+- **Company, not a crowd.** The timer carries one quiet line — `184 watching dots
+  with you` — because starting a block alone is the hardest part. No avatars, no
+  chat, no notification, no names: the same information a full waiting room gives
+  you, minus everything that could demand an answer (§4.5).
 - **Light is the material.** Depth comes from 1 px hairlines and paper-tone
   fills, not from drop shadows. Shadows exist only where a surface genuinely
   floats (active segment, dock, dialog) and never exceed 4 % alpha.
@@ -91,6 +96,17 @@ The app is a sheet of warm paper with a sunflower on it.
   | --- | --- | --- | --- | --- |
   | Light | `#5C8F80` | `#C9A063` | `#E6E1D6` | `#D89A6A` / `#C98455` |
   | Dark | `#8FBFAF` | `#E0C089` | `#20242A` | `#E6B183` / `#D19065` |
+- **The garden ramp** (`GardenColors`) is the second gradient family and belongs
+  only to the generative canvas on History. It walks the same sage-to-gold line
+  as the spiral, because a finished block and a block still owed are made of the
+  same colours:
+  | | Seed 5–14 min | Leaf 15–24 min | Gold 25 min + | Halo | Loom |
+  | --- | --- | --- | --- | --- | --- |
+  | Light | `#9CC0B2` | `#5C8F80` | `#C2A05F` | `#E3C795` | `#E9E5DA` |
+  | Dark | `#5E7F74` | `#8FBFAF` | `#DFC08D` | `#6B5B3E` | `#23262B` |
+  There is deliberately **no red, no grey failure and no empty-day colour** in
+  it. A day without focus has no grain at all, so the palette never needs a
+  colour that means "you missed" (§4.8).
 
 ### 2.3 Contrast
 
@@ -207,8 +223,24 @@ Rules:
 
 - **Meta line** under the disk, centred: `ELAPSED 00:00 · 233 / 233 DOTS`
   (`AppText.metaLine`, `inkFaint`, middot separator).
-- **Hint line**: `AppText.hint`, `inkMuted`, centred, one line, 8 px under the
-  meta.
+- **Presence line** (silent body doubling), 4 px under the meta and centred: a
+  **6 px dot** + one sentence, `184 watching dots with you` in `AppText.meta`
+  (`lib/widgets/presence_line.dart`).
+  - Idle: dot at `sage` 45 %, sentence `inkMuted` — present, not loud.
+  - Running: dot full `sage`, sentence `sage` — you are one of the dots now, and
+    the count includes this phone (`184 + 1 = 185`).
+  - No names, no avatars, no faces, no unread badge, no tap target. The line is
+    not interactive and never opens anything; its accessibility label is
+    `Body doubling. 184 watching dots with you.`
+  - The line keeps its 16 px slot while the number is being fetched, so the disk
+    never shifts by a pixel when the room answers.
+  - The number is **other people, 140–240 by the hour**, from `PresenceRepository`:
+    a local, offline implementation ships in the app and a Worker/Supabase
+    endpoint is a one-line swap at `presenceRepositoryProvider`. The count
+    re-reads when the block starts, pauses or stops; there is no polling loop,
+    no spinner and no error state — a missing number simply is not drawn.
+- **Hint line**: `AppText.hint`, `inkMuted`, centred, one line, 4 px under the
+  presence line.
 - **Control deck** (`ControlDeck`, `lib/widgets/control_deck.dart`): the timer's
   entire control surface in **one 52 px row** — sound capsule · primary action ·
   reset square. Idle is two pieces; a block in flight is three. Every piece is
@@ -264,7 +296,43 @@ Rules:
   unit → 12 → footer `footnote` in `inkFaint`.
 - Never a gradient, never a tinted background, never an icon in a coloured circle.
 
-### 4.8 Seven-day heatmap
+### 4.8 Generative focus canvas (History)
+
+The hero of the History screen: every finished block, drawn as one growing
+picture (`lib/widgets/focus_garden_painter.dart`).
+
+- **Placement**: a `HairlineCard` directly under the two bento tiles, 16 px below
+  them and 16 px above `Last 7 days`, so the tiles and the piece read as one
+  collection block.
+- **Anatomy**: `THIS MONTH'S PIECE` eyebrow (`inkFaint`) with `since Dec` on the
+  right → 12 → canvas **168 px** tall, full card width → 12 → caption
+  `12 sessions · 267 min woven` (`AppText.meta`, `inkFaint`). Card padding is
+  16 horizontal, 12 vertical — tighter than a bento tile because the canvas
+  needs the height more than the card needs the air.
+- **The algorithm**: block *i* of *n* is placed at the **golden angle**
+  (137.507…°; the same constant as the disk) at radius
+  `√((i + 0.62) / n) · 0.97` of the outer radius — phyllotaxis, so the grains are
+  spread evenly by area and the oldest sits near the centre. The piece therefore
+  grows outward and a new block can only ever add to it.
+  - **Size and light carry the length.** 1.8 → 4.9 px core by
+    `minutes / 45`; a 5–14 minute block is a pale sage seed with 4 petals, a
+    15–24 minute block a settled sage leaf, and 25 minutes and up blooms into
+    warm gold with a soft halo and up to 9 petals.
+  - **The loom**: three hairline rings at 34 / 67 / 100 % plus a watermark
+    phyllotaxis of 89 unplanted seeds at 47 % alpha, so the paper itself is made
+    of the same angle. No frame, no gradient sky, no vignette.
+- **Nothing negative can be drawn.** Only completed blocks become grains: a
+  block that was reset, a day off and an empty week leave no mark, no gap and no
+  red glyph. A 4-minute block just is not there.
+- **Empty state**: the card keeps its exact height — rings, watermark and one
+  seed at the centre — and adds `Your first finished block plants the first
+  seed.` under the caption. `0 sessions · 0 min woven`, never "nothing yet"
+  as a scold.
+- **Still on purpose.** The canvas has no animation, no hover, no scroll
+  parallax; it repaints only when the set of completed blocks changes. The disk
+  above is the one moving thing in the app (§9).
+
+### 4.9 Seven-day heatmap
 
 - Column per day, 4 px gutters: minutes `footnote` `inkFaint` (blank when 0) → 4
   → bar → 8 → weekday `footnote` (`ink` 600 for today, `inkFaint` otherwise) → 4
@@ -275,7 +343,7 @@ Rules:
 - Fill `sage` at `28 % + 72 % × ratio`; an empty day is a 6 px `sunken` bar, never
   a red or grey "miss". No gridlines, no axis, no legend.
 
-### 4.9 List rows (Recent blocks)
+### 4.10 List rows (Recent blocks)
 
 - Row height 58, no card: rows sit on `canvas`, separated by 1 px `divider`
   inset 16 px from the left, never after the last row.
@@ -285,7 +353,7 @@ Rules:
   (`25m plan`).
 - The whole row is not tappable (nothing to open); no ripple, no chevron.
 
-### 4.10 Inset group card (Settings)
+### 4.11 Inset group card (Settings)
 
 - One `HairlineCard` (radius 16) per section, 4 px vertical padding, 16 px
   horizontal, 1 px `divider` between rows (inset 0).
@@ -301,7 +369,7 @@ Rules:
 - Destructive row (`Clear focus history`) keeps `ink` text — not red — with a
   16 px `inkFaint` trailing icon, and always confirms in a dialog.
 
-### 4.11 Dialogs
+### 4.12 Dialogs
 
 - `surface` fill, radius **16 (`AppRadius.card`)**, 1 px `hairline`, no elevation
   shadow beyond `rgba(28,28,30,0.12) blur 40`.
@@ -328,9 +396,12 @@ Rules:
   24 px between history sections. When in doubt, delete an element rather than
   tighten a gap.
 - **Timer rhythm**: header → 16 → preset track 44 → flexible → disk → flexible →
-  meta → 8 → hint → flexible → deck 52 → 16 + dock reserve 96. Flexible gaps
-  absorb height, so 390 × 844 never scrolls and never overflows, and the deck is
-  the only thing between the hint and the dock.
+  meta → 4 → presence 16 → 4 → hint → flexible → deck 52 → 16 + dock reserve 96.
+  Flexible gaps absorb height, so 390 × 844 never scrolls and never overflows, and
+  the deck is the only thing between the hint and the dock.
+- **History rhythm**: header → 16 → bento row → 16 → generative canvas card →
+  16 → `Last 7 days` + heatmap → 24 → `Recent blocks` + rows → 96 dock reserve.
+  Numbers you can read, then numbers you can feel, then the log.
 - **Widths**: content max 520 on tablets (single column), 640 for the two-column
   tablet timer (disk left 5 : controls right 4, 36 px gutter).
 
@@ -363,6 +434,10 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
 - Do write copy in the app's voice: short, warm, no blame, no exclamation.
 - Do keep the deck's reset square in the row whenever a block is in flight, so
   the way out is never hidden.
+- Do let the presence line stay quiet: one dot, one sentence, no tap target, no
+  badge, no names.
+- Do let the canvas only accumulate — every finished block adds a grain, and
+  nothing is ever removed from the picture.
 - Do reserve 96 px at the bottom of every scroll view for the dock.
 - Do treat 390 × 844 as the reference canvas and verify 360 × 640 still fits
   without overflow.
@@ -383,6 +458,10 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
 - Don't put the disk inside a card, ring, shadow or circle border.
 - Don't use red for anything; don't use green to celebrate.
 - Don't show streaks, broken-day markers, or "0 minutes" as a failure.
+- Don't draw an empty day, a skipped block or a warning colour into the focus
+  canvas; a missing block is simply not a grain.
+- Don't turn the presence line into social UI — no avatar stack, no "3 friends
+  focusing now", no notification when the number changes.
 - Don't bold units, uppercase values, or centre-align long copy.
 - Don't animate layout size for feedback (scale/opacity/fill only, ≤ 220 ms).
 - Don't use emoji or icons as decoration; every icon must be a control.
@@ -396,8 +475,10 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
 - **Phone (reference 390 × 844)**: single column, page padding 22, disk 346,
   dock floating at the bottom, everything above the fold.
 - **Small phone (360 × 640)**: identical order; the disk shrinks to
-  `min(width − 44, 346)` and the column scrolls rather than compressing gaps
-  below 8 px. The preset track scrolls horizontally inside its capsule.
+  `min(width − 44, 346, height − 378)` — 262 px at 360 × 640 — so the control
+  deck never slides under the floating dock, and the column scrolls rather than
+  compressing gaps below 8 px. The preset track scrolls horizontally inside its
+  capsule.
 - **Tablet (650–1099)**: timer becomes two columns — disk (5) left, header /
   presets / control deck / today card (4) right, 36 px gutter, page padding 32.
   The deck reads its own width: below 300 px (a 650 px tablet's right column) the
@@ -424,6 +505,9 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
 - Animate colour, opacity and scale. Never animate the height of a page block.
 - The disk's 340 ms linear tween is the only motion that runs continuously; it
   exists so a 10 fps state update still reads as time moving.
+- Nothing else moves on its own: the presence line appears once and then holds,
+  and the focus canvas is a still picture that repaints only when a block is
+  finished. No shimmer, no breathing glow, no confetti.
 
 ---
 
@@ -432,7 +516,7 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
 | Token / component | Where |
 | --- | --- |
 | `AppSpace`, `AppRadius`, `AppStroke` | `lib/common/tokens.dart` |
-| `AppPalette`, `AppText`, `SpiralColors` | `lib/common/tokens.dart` |
+| `AppPalette`, `AppText`, `SpiralColors`, `GardenColors` | `lib/common/tokens.dart` |
 | `ThemeData` assembly (tokens only) | `lib/common/theme.dart` |
 | Page header | `lib/widgets/app_page_header.dart` |
 | Floating dock | `lib/widgets/floating_dock.dart` |
@@ -443,6 +527,8 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
 | Card, surface, divider, eyebrow | `lib/widgets/hairline_card.dart` |
 | Dot, icon button, heatmap bar | `lib/widgets/atoms.dart` |
 | Disk painting | `lib/widgets/visual_disk_painter.dart` |
+| Presence line (body doubling) | `lib/widgets/presence_line.dart`, `lib/providers/presence_provider.dart` |
+| Focus canvas painting | `lib/widgets/focus_garden_painter.dart`, `lib/providers/garden_provider.dart` |
 | Screens | `lib/screens/timer`, `lib/screens/history`, `lib/screens/settings` |
 
 ---
@@ -460,11 +546,12 @@ The design system is enforced, not suggested.
    `AppDot` / `BentoBar` / `SquircleIconButton`, radii from `AppRadius`.
 3. **Verified two ways.**
    ```bash
-   grep -rn "Color(0x\|BorderRadius.circular" lib/screens/   # → no output
+   grep -rn "Color(0x\|BorderRadius.circular\|fontSize" lib/screens/   # → no output
    flutter test test/app_test.dart                            # → all pass
    ```
    `test/app_test.dart` contains a `design tokens` group that fails if any file
-   under `lib/screens/` writes a raw colour or radius, and a widget test that
-   fails if Timer, History and Settings do not put their title on the same pixel.
+   under `lib/screens/` writes a raw colour, radius or type size, and a widget
+   test that fails if Timer, History and Settings do not put their title on the
+   same pixel.
 4. **Changing the system** means changing `tokens.dart` and this document
    together — never a one-off number in a screen.
