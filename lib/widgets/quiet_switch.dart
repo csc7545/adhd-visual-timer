@@ -1,11 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../common/theme.dart';
+import '../common/tokens.dart';
 
-/// A quiet toggle: 46 × 28 sunken track, sage when on, white knob.
+/// A quiet toggle: 46 × 28 sunken track, sage when on, paper knob.
 ///
 /// Material's `Switch` is too loud for this app — its thumb, outline and ripple
-/// read as an operating-system control rather than part of the page.
+/// read as an operating-system control rather than part of the page. Geometry is
+/// [AppRadius.full] because a switch is a circle, like the dots.
 class QuietSwitch extends StatelessWidget {
   const QuietSwitch({
     super.key,
@@ -37,11 +38,14 @@ class QuietSwitch extends StatelessWidget {
           curve: Curves.easeInOut,
           width: _width,
           height: _height,
-          padding: const EdgeInsets.all(3),
+          padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
             color: value ? p.sage : p.sunken,
-            borderRadius: BorderRadius.circular(_height / 2),
-            border: Border.all(color: value ? p.sage : p.hairline),
+            borderRadius: BorderRadius.circular(AppRadius.full),
+            border: Border.all(
+              color: value ? p.sage : p.hairline,
+              width: AppStroke.hairline,
+            ),
           ),
           child: AnimatedAlign(
             duration: const Duration(milliseconds: 200),
@@ -51,11 +55,11 @@ class QuietSwitch extends StatelessWidget {
               width: _knob,
               height: _knob,
               decoration: BoxDecoration(
-                color: value ? p.surface : p.surface,
+                color: p.surface,
                 shape: BoxShape.circle,
                 boxShadow: <BoxShadow>[
                   BoxShadow(
-                    color: p.isDark ? const Color(0x55000000) : p.shadow,
+                    color: p.shadow,
                     blurRadius: 3,
                     offset: const Offset(0, 1),
                   ),

@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../common/theme.dart';
+import '../../common/tokens.dart';
 import '../../common/utils.dart';
 import '../../data/models/focus_session.dart';
 import '../../providers/session_provider.dart';
+import '../../widgets/app_page_header.dart';
+import '../../widgets/atoms.dart';
 import '../../widgets/hairline_card.dart';
 
 /// Screen 2. Totals and a week heatmap: collected blocks, never a broken streak.
@@ -20,7 +22,7 @@ class HistoryScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (Object error, StackTrace stackTrace) => Center(
           child: Padding(
-            padding: const EdgeInsets.all(24),
+            padding: const EdgeInsets.all(AppSpace.xl),
             child: Text(
               'Could not load your blocks.\n$error',
               textAlign: TextAlign.center,
@@ -64,17 +66,19 @@ class _HistoryBody extends ConsumerWidget {
         .length;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(22, 14, 22, 110),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.lg,
+        AppSpace.page,
+        AppSpace.dockReserve + AppSpace.lg,
+      ),
       children: <Widget>[
-        Eyebrow('History', color: p.inkMuted),
-        const SizedBox(height: 6),
-        Text('Your focus', style: AppText.screenTitle.copyWith(color: p.ink)),
-        const SizedBox(height: 6),
-        Text(
-          'Blocks you collected. Missing a day costs nothing.',
-          style: AppText.body.copyWith(color: p.inkMuted),
+        const AppPageHeader(
+          eyebrow: 'History',
+          title: 'Your focus',
+          subtitle: 'Blocks you collected. Missing a day costs nothing.',
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: AppSpace.lg),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -86,7 +90,7 @@ class _HistoryBody extends ConsumerWidget {
                 accent: true,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.md),
             Expanded(
               child: _BentoCard(
                 label: 'This week',
@@ -98,7 +102,7 @@ class _HistoryBody extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 28),
+        const SizedBox(height: AppSpace.xl),
         Row(
           children: <Widget>[
             Text(
@@ -112,9 +116,9 @@ class _HistoryBody extends ConsumerWidget {
             ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: AppSpace.md),
         _Heatmap(days: week, bestMinutes: best),
-        const SizedBox(height: 28),
+        const SizedBox(height: AppSpace.xl),
         Row(
           children: <Widget>[
             Text(
@@ -129,13 +133,14 @@ class _HistoryBody extends ConsumerWidget {
               ),
           ],
         ),
-        const SizedBox(height: 6),
+        const SizedBox(height: AppSpace.sm),
         if (recent.isEmpty)
           const _EmptyState()
         else
           for (int i = 0; i < recent.length; i++) ...<Widget>[
             _BlockRow(session: recent[i]),
-            if (i < recent.length - 1) const HairlineDivider(indent: 18),
+            if (i < recent.length - 1)
+              const HairlineDivider(indent: AppSpace.lg),
           ],
       ],
     );
@@ -161,44 +166,33 @@ class _BentoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final AppPalette p = AppPalette.of(context);
     return HairlineCard(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Eyebrow(label),
-          const SizedBox(height: 12),
+          const SizedBox(height: AppSpace.md),
           Row(
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: <Widget>[
               Text('$minutes', style: AppText.cardValue.copyWith(color: p.ink)),
-              const SizedBox(width: 5),
+              const SizedBox(width: AppSpace.xs),
               Text('min', style: AppText.unit.copyWith(color: p.inkMuted)),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.md),
           Row(
             children: <Widget>[
               if (accent) ...<Widget>[
-                Container(
-                  width: 4,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: p.sage,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 6),
+                const AppDot(size: 4),
+                const SizedBox(width: AppSpace.xs),
               ],
               Flexible(
                 child: Text(
                   footer,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppText.meta.copyWith(
-                    fontSize: 10.5,
-                    color: p.inkFaint,
-                  ),
+                  style: AppText.footnote.copyWith(color: p.inkFaint),
                 ),
               ),
             ],
@@ -215,6 +209,9 @@ class _Heatmap extends StatelessWidget {
   final List<DailyFocus> days;
   final int bestMinutes;
 
+  static const double _minBar = 6;
+  static const double _maxBar = 76;
+
   @override
   Widget build(BuildContext context) {
     final AppPalette p = AppPalette.of(context);
@@ -227,7 +224,7 @@ class _Heatmap extends StatelessWidget {
         for (final DailyFocus day in days)
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 3),
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.xs),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: <Widget>[
@@ -235,45 +232,33 @@ class _Heatmap extends StatelessWidget {
                     height: 14,
                     child: Text(
                       day.minutes == 0 ? '' : '${day.minutes}',
-                      style: AppText.meta.copyWith(
-                        fontSize: 10.5,
-                        color: p.inkFaint,
-                      ),
+                      style: AppText.footnote.copyWith(color: p.inkFaint),
                     ),
                   ),
-                  const SizedBox(height: 6),
-                  Container(
-                    height: 6 + 70 * (day.minutes / baseline),
-                    decoration: BoxDecoration(
-                      color: day.minutes == 0
-                          ? p.sunken
-                          : p.sageWash(
-                              (28 + 72 * (day.minutes / baseline)).round(),
-                            ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
+                  const SizedBox(height: AppSpace.xs),
+                  BentoBar(
+                    height:
+                        _minBar + (_maxBar - _minBar) * (day.minutes / baseline),
+                    color: day.minutes == 0
+                        ? p.sunken
+                        : p.sageWash(
+                            (28 + 72 * (day.minutes / baseline)).round(),
+                          ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: AppSpace.sm),
                   Text(
                     weekdayLabel(day.date),
-                    style: AppText.meta.copyWith(
-                      fontSize: 10.5,
+                    style: AppText.footnote.copyWith(
                       fontWeight: isSameDay(day.date, now)
                           ? FontWeight.w600
                           : FontWeight.w400,
                       color: isSameDay(day.date, now) ? p.ink : p.inkFaint,
                     ),
                   ),
-                  const SizedBox(height: 5),
-                  Container(
-                    width: 3,
-                    height: 3,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: isSameDay(day.date, now)
-                          ? p.sage
-                          : Colors.transparent,
-                    ),
+                  const SizedBox(height: AppSpace.xs),
+                  AppDot(
+                    size: 3,
+                    visible: isSameDay(day.date, now),
                   ),
                 ],
               ),
@@ -303,15 +288,8 @@ class _BlockRow extends StatelessWidget {
       height: 58,
       child: Row(
         children: <Widget>[
-          Container(
-            width: 6,
-            height: 6,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: session.completed ? p.sage : p.amber,
-            ),
-          ),
-          const SizedBox(width: 14),
+          AppDot(size: 6, color: session.completed ? p.sage : p.amber),
+          const SizedBox(width: AppSpace.lg),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -321,7 +299,7 @@ class _BlockRow extends StatelessWidget {
                   '${session.focusedMinutes} min focus',
                   style: AppText.rowTitle.copyWith(color: p.ink),
                 ),
-                const SizedBox(height: 3),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   '${ended.month}/${ended.day} · $clock$overtime',
                   maxLines: 1,
@@ -331,10 +309,10 @@ class _BlockRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: AppSpace.md),
           Text(
             '${session.planned.inMinutes}m plan',
-            style: AppText.meta.copyWith(fontSize: 10.5, color: p.inkFaint),
+            style: AppText.footnote.copyWith(color: p.inkFaint),
           ),
         ],
       ),
@@ -348,14 +326,10 @@ class _EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppPalette p = AppPalette.of(context);
-    return Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: HairlineCard(
-        padding: const EdgeInsets.all(18),
-        child: Text(
-          'Nothing here yet. Ten minutes is enough to start.',
-          style: AppText.body.copyWith(color: p.inkMuted),
-        ),
+    return HairlineCard(
+      child: Text(
+        'Nothing here yet. Ten minutes is enough to start.',
+        style: AppText.body.copyWith(color: p.inkMuted),
       ),
     );
   }

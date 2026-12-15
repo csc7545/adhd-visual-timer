@@ -2,9 +2,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../common/constants.dart';
-import '../../common/theme.dart';
+import '../../common/tokens.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../widgets/app_page_header.dart';
 import '../../widgets/hairline_card.dart';
 import '../../widgets/inset_segmented.dart';
 import '../../widgets/quiet_switch.dart';
@@ -22,22 +23,26 @@ class SettingsScreen extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(22, 14, 22, 110),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.page,
+          AppSpace.lg,
+          AppSpace.page,
+          AppSpace.dockReserve + AppSpace.lg,
+        ),
         children: <Widget>[
-          Eyebrow('Preferences', color: p.inkMuted),
-          const SizedBox(height: 6),
-          Text('Settings', style: AppText.screenTitle.copyWith(color: p.ink)),
-          const SizedBox(height: 6),
-          Text(
-            'Small, private, local.',
-            style: AppText.body.copyWith(color: p.inkMuted),
+          const AppPageHeader(
+            eyebrow: 'Preferences',
+            title: 'Settings',
+            subtitle: 'Small, private, local.',
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: AppSpace.xl),
           const Eyebrow('Focus'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.sm),
           HairlineCard(
-            radius: 18,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.xs,
+            ),
             child: Column(
               children: <Widget>[
                 _SettingRow(
@@ -62,26 +67,21 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: AppSpace.xl),
           const Eyebrow('Appearance'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.sm),
           HairlineCard(
-            radius: 18,
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text('Theme', style: AppText.rowTitle.copyWith(color: p.ink)),
-                const SizedBox(height: 2),
+                const SizedBox(height: AppSpace.xs),
                 Text(
                   'System follows your phone.',
                   style: AppText.meta.copyWith(color: p.inkFaint),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: AppSpace.md),
                 InsetSegmented<ThemeMode>(
-                  height: 38,
-                  radius: 12,
-                  cellRadius: 9,
                   minCellWidth: 60,
                   keyPrefix: 'theme',
                   options: <SegmentOption<ThemeMode>>[
@@ -99,12 +99,14 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: AppSpace.xl),
           const Eyebrow('Data'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.sm),
           HairlineCard(
-            radius: 18,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.xs,
+            ),
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => _confirmClear(context, ref),
@@ -119,12 +121,14 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 26),
+          const SizedBox(height: AppSpace.xl),
           const Eyebrow('About'),
-          const SizedBox(height: 10),
+          const SizedBox(height: AppSpace.sm),
           HairlineCard(
-            radius: 18,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpace.lg,
+              vertical: AppSpace.xs,
+            ),
             child: _SettingRow(
               title: 'Version',
               subtitle: null,
@@ -134,20 +138,17 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 20),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: Text(
-              'This app does not count failures. No streaks, no red marks, '
-              'no "you missed a day".',
-              style: AppText.meta.copyWith(color: p.inkFaint, height: 1.6),
-            ),
+          const SizedBox(height: AppSpace.lg),
+          Text(
+            'This app does not count failures. No streaks, no red marks, '
+            'no "you missed a day".',
+            style: AppText.meta.copyWith(color: p.inkFaint, height: 1.6),
           ),
-          const SizedBox(height: 34),
+          const SizedBox(height: AppSpace.xxl),
           Center(
             child: Eyebrow(
               '${AppConstants.appName} — ${AppConstants.appTagline}',
-              color: p.inkFaint.withAlpha(150),
+              color: p.inkFaint,
             ),
           ),
         ],
@@ -182,7 +183,6 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(
               'Cancel',
               style: AppText.body.copyWith(
-                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: p.inkFaint,
               ),
@@ -193,7 +193,6 @@ class SettingsScreen extends ConsumerWidget {
             child: Text(
               'Clear',
               style: AppText.body.copyWith(
-                fontSize: 13,
                 fontWeight: FontWeight.w600,
                 color: p.sage,
               ),
@@ -224,7 +223,7 @@ class _SettingRow extends StatelessWidget {
     final AppPalette p = AppPalette.of(context);
     final String? subtitle = this.subtitle;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 13),
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
       child: Row(
         children: <Widget>[
           Expanded(
@@ -233,7 +232,7 @@ class _SettingRow extends StatelessWidget {
               children: <Widget>[
                 Text(title, style: AppText.rowTitle.copyWith(color: p.ink)),
                 if (subtitle != null) ...<Widget>[
-                  const SizedBox(height: 3),
+                  const SizedBox(height: AppSpace.xs),
                   Text(
                     subtitle,
                     maxLines: 1,
@@ -244,7 +243,7 @@ class _SettingRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: AppSpace.lg),
           control,
         ],
       ),

@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
-import '../common/theme.dart';
+import '../common/tokens.dart';
 
 /// One cell of an [InsetSegmented] control.
 class SegmentOption<T> {
@@ -29,11 +29,15 @@ class SegmentOption<T> {
 }
 
 /// Inset segmented capsule: a sunken track with the active cell floating on it
-/// as a white pill.
+/// as a paper pill.
 ///
 /// This replaces `ChoiceChip` everywhere. Cells share the available width so the
 /// control reads as one object; when there are more cells than fit (custom
 /// presets), the track scrolls inside its own rounded clip.
+///
+/// Geometry is token-locked: track [AppRadius.control] with [AppSpace.xs] of
+/// padding, active cell [AppRadius.inner] — 14 inside 14 − 4 is 10, so the two
+/// curves are concentric at every height.
 class InsetSegmented<T> extends StatelessWidget {
   const InsetSegmented({
     super.key,
@@ -42,9 +46,6 @@ class InsetSegmented<T> extends StatelessWidget {
     required this.onSelected,
     this.height = 44,
     this.minCellWidth = 54,
-    this.radius = 22,
-    this.cellRadius,
-    this.padding = 4,
     this.keyPrefix = 'segment',
   });
 
@@ -53,22 +54,19 @@ class InsetSegmented<T> extends StatelessWidget {
   final ValueChanged<T> onSelected;
   final double height;
   final double minCellWidth;
-  final double radius;
-  final double? cellRadius;
-  final double padding;
   final String keyPrefix;
 
   @override
   Widget build(BuildContext context) {
     final AppPalette p = AppPalette.of(context);
-    final double cellHeight = height - padding * 2;
+    final double cellHeight = height - AppSpace.xs * 2;
 
     return Container(
       height: height,
-      padding: EdgeInsets.all(padding),
+      padding: const EdgeInsets.all(AppSpace.xs),
       decoration: BoxDecoration(
         color: p.sunken,
-        borderRadius: BorderRadius.circular(radius),
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
@@ -91,7 +89,6 @@ class InsetSegmented<T> extends StatelessWidget {
                       option: option,
                       selected: option.value == selected,
                       height: cellHeight,
-                      radius: cellRadius ?? (cellHeight + 2) / 2,
                       palette: p,
                       onTap: () => onSelected(option.value),
                       keyPrefix: keyPrefix,
@@ -111,7 +108,6 @@ class _Cell<T> extends StatelessWidget {
     required this.option,
     required this.selected,
     required this.height,
-    required this.radius,
     required this.palette,
     required this.onTap,
     required this.keyPrefix,
@@ -120,7 +116,6 @@ class _Cell<T> extends StatelessWidget {
   final SegmentOption<T> option;
   final bool selected;
   final double height;
-  final double radius;
   final AppPalette palette;
   final VoidCallback onTap;
   final String keyPrefix;
@@ -132,7 +127,6 @@ class _Cell<T> extends StatelessWidget {
       option.label,
       maxLines: 1,
       style: AppText.segment.copyWith(
-        fontSize: 13,
         fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
         color: selected ? p.ink : p.inkMuted,
       ),
@@ -155,7 +149,7 @@ class _Cell<T> extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: selected ? p.surface : Colors.transparent,
-              borderRadius: BorderRadius.circular(radius),
+              borderRadius: BorderRadius.circular(AppRadius.inner),
               boxShadow: selected
                   ? <BoxShadow>[
                       BoxShadow(
@@ -177,8 +171,7 @@ class _Cell<T> extends StatelessWidget {
                       const SizedBox(width: 1),
                       Text(
                         unit,
-                        style: AppText.segment.copyWith(
-                          fontSize: 10.5,
+                        style: AppText.footnote.copyWith(
                           fontWeight: FontWeight.w500,
                           color: selected ? p.inkMuted : p.inkFaint,
                         ),

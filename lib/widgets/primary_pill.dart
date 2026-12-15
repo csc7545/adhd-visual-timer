@@ -1,21 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../common/theme.dart';
+import '../common/tokens.dart';
 
-/// The primary action: a 54 px ink-charcoal pill (or a held, tonal one while a
-/// block is running), with a 0.98 press scale instead of a ripple.
+/// How the one primary action is drawn.
+///
+/// Two variants, one colour family: [solid] is the ink fill that starts
+/// something, [outlined] is the same ink as a 1 px edge and label, used while a
+/// block is already in flight (`Pause`). The fill never flips to a different
+/// colour, so the button means the same thing in every state.
+enum PrimaryPillStyle { solid, outlined }
+
+/// The primary action: a 54 px ink pill with [AppRadius.control] corners, and a
+/// 0.98 press scale instead of a ripple.
 class PrimaryPill extends StatefulWidget {
   const PrimaryPill({
     super.key,
     required this.label,
     required this.onPressed,
     this.icon,
-    this.tonal = false,
+    this.style = PrimaryPillStyle.solid,
   });
 
   final String label;
   final IconData? icon;
-  final bool tonal;
+  final PrimaryPillStyle style;
   final VoidCallback? onPressed;
 
   @override
@@ -29,8 +37,9 @@ class _PrimaryPillState extends State<PrimaryPill> {
   Widget build(BuildContext context) {
     final AppPalette p = AppPalette.of(context);
     final bool enabled = widget.onPressed != null;
-    final Color background = widget.tonal ? p.surface : p.ctaBg;
-    final Color foreground = widget.tonal ? p.ink : p.ctaLabel;
+    final bool outlined = widget.style == PrimaryPillStyle.outlined;
+    final Color background = outlined ? p.surface : p.ctaBg;
+    final Color foreground = outlined ? p.ink : p.ctaLabel;
     final IconData? icon = widget.icon;
 
     return Semantics(
@@ -53,9 +62,11 @@ class _PrimaryPillState extends State<PrimaryPill> {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: background,
-              borderRadius: BorderRadius.circular(27),
-              border: widget.tonal ? Border.all(color: p.hairline) : null,
-              boxShadow: widget.tonal
+              borderRadius: BorderRadius.circular(AppRadius.control),
+              border: outlined
+                  ? Border.all(color: p.ink, width: AppStroke.hairline)
+                  : null,
+              boxShadow: outlined
                   ? null
                   : <BoxShadow>[
                       BoxShadow(
@@ -70,15 +81,11 @@ class _PrimaryPillState extends State<PrimaryPill> {
               children: <Widget>[
                 if (icon != null) ...<Widget>[
                   Icon(icon, size: 18, color: foreground),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpace.sm),
                 ],
                 Text(
                   widget.label,
-                  style: AppText.segment.copyWith(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: foreground,
-                  ),
+                  style: AppText.button.copyWith(color: foreground),
                 ),
               ],
             ),
@@ -114,7 +121,6 @@ class TextAction extends StatelessWidget {
             child: Text(
               label,
               style: AppText.body.copyWith(
-                fontSize: 12.5,
                 fontWeight: FontWeight.w500,
                 color: enabled ? p.inkMuted : p.inkFaint.withAlpha(165),
               ),

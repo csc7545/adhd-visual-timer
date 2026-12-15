@@ -57,8 +57,9 @@ Instead of digits counting down, a **disk physically shrinks** — the remaining
 The whole UI follows one written design system: **[`DESIGN.md`](DESIGN.md)** — warm-paper
 canvas, hairline-bordered cards, a floating pill dock, inset segmented capsules, a quiet
 hairline switch and a bento summary row. Chrome stays colourless on purpose so the Fibonacci
-disk is the only saturated thing on screen. Tokens live in `lib/common/theme.dart`
-(`AppPalette`, `AppText`) and match the document one-to-one.
+disk is the only saturated thing on screen. Every number lives in one token layer,
+`lib/common/tokens.dart` (`AppSpace`, `AppRadius`, `AppStroke`, `AppPalette`, `AppText`),
+and matches the document one-to-one — screen code contains no raw colour or radius.
 
 ---
 
@@ -89,7 +90,8 @@ lib/
 ├── app.dart                        # MaterialApp + 3-tab shell (IndexedStack)
 ├── common/
 │   ├── constants.dart              # presets, storage keys, sound assets, SoundOption
-│   ├── theme.dart                  # AppPalette tokens, AppText scale, AppTheme (light + OLED)
+│   ├── tokens.dart                 # AppSpace, AppRadius, AppStroke, AppPalette, AppText
+│   ├── theme.dart                  # ThemeData assembled from the tokens (light + OLED)
 │   ├── utils.dart                  # formatClock, isSameDay, weekdayLabel
 │   └── sound_player.dart           # just_audio wrapper that never throws
 ├── data/
