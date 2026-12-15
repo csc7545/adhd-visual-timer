@@ -201,9 +201,8 @@ class _SessionTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final DateTime ended = session.endedAt.toLocal();
-    final String clock = formatClock(
-      Duration(hours: ended.hour, minutes: ended.minute),
-    );
+    // `15:05`, not `15:05:00`: seconds of a finished block say nothing.
+    final String clock = formatHourMinute(ended);
     final String overtime = session.overrun > Duration.zero
         ? ' · +${formatClock(session.overrun)} overtime'
         : '';

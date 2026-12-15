@@ -15,6 +15,16 @@ String formatClock(Duration duration) {
   return '$mm:$ss';
 }
 
+/// `15:05` — a wall-clock time of day, 24 h, no seconds.
+///
+/// History lists when a block ended, and `15:05:00` reads like a log line;
+/// the seconds of a finished block never mattered.
+String formatHourMinute(DateTime time) {
+  final String hh = time.hour.toString().padLeft(2, '0');
+  final String mm = time.minute.toString().padLeft(2, '0');
+  return '$hh:$mm';
+}
+
 /// True when both instants fall on the same calendar day (local time).
 bool isSameDay(DateTime a, DateTime b) {
   return a.year == b.year && a.month == b.month && a.day == b.day;
