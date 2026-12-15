@@ -57,7 +57,10 @@ class TimerNotifier extends Notifier<TimerState> {
     if (state.isRunning) return;
     final DateTime now = DateTime.now();
     if (state.isOverrun) {
-      state = TimerState.initial(minutes: state.totalMinutes, sound: state.sound);
+      state = TimerState.initial(
+        minutes: state.totalMinutes,
+        sound: state.sound,
+      );
       _sessionStartedAt = now;
     } else if (state.isIdle) {
       _sessionStartedAt = now;
@@ -104,7 +107,9 @@ class TimerNotifier extends Notifier<TimerState> {
   }
 
   void toggleSound() {
-    setSound(state.sound == SoundOption.none ? SoundOption.brown : SoundOption.none);
+    setSound(
+      state.sound == SoundOption.none ? SoundOption.brown : SoundOption.none,
+    );
   }
 
   // --- internals -----------------------------------------------------------
@@ -151,8 +156,9 @@ class TimerNotifier extends Notifier<TimerState> {
 
   Duration _elapsedAt(DateTime now) {
     final DateTime? segmentStart = state.segmentStartedAt;
-    final Duration inSegment =
-        segmentStart == null ? Duration.zero : now.difference(segmentStart);
+    final Duration inSegment = segmentStart == null
+        ? Duration.zero
+        : now.difference(segmentStart);
     return state.accumulated + inSegment;
   }
 

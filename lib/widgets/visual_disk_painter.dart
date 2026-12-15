@@ -54,8 +54,12 @@ class FibonacciSpiralPainter extends CustomPainter {
     final double innerRadius = outerRadius * holeFactor;
     if (outerRadius <= innerRadius) return;
 
-    final double safeProgress = progress.isNaN ? 0 : progress.clamp(0.0, 1.0).toDouble();
-    final double safeOvertime = overtime.isNaN ? 0 : overtime.clamp(0.0, 1.0).toDouble();
+    final double safeProgress = progress.isNaN
+        ? 0
+        : progress.clamp(0.0, 1.0).toDouble();
+    final double safeOvertime = overtime.isNaN
+        ? 0
+        : overtime.clamp(0.0, 1.0).toDouble();
     final double remainingSweep = _twoPi * safeProgress;
     final double overtimeSweep = _twoPi * safeOvertime;
 
@@ -83,7 +87,11 @@ class FibonacciSpiralPainter extends CustomPainter {
       final double tint = index;
 
       if (overtimeSweep > 0 && angle <= overtimeSweep) {
-        paint.color = Color.lerp(colors.overtimeInner, colors.overtimeOuter, tint)!;
+        paint.color = Color.lerp(
+          colors.overtimeInner,
+          colors.overtimeOuter,
+          tint,
+        )!;
         canvas.drawCircle(dot, (1.15 + 1.55 * index) * scale, paint);
       } else if (angle <= remainingSweep) {
         paint.color = Color.lerp(colors.inner, colors.outer, tint)!;

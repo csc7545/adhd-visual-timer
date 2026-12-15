@@ -16,9 +16,11 @@ class FocusSession {
   factory FocusSession.fromJson(Map<String, dynamic> json) {
     return FocusSession(
       id: json['id'] as String? ?? '',
-      startedAt: DateTime.tryParse(json['startedAt'] as String? ?? '') ??
+      startedAt:
+          DateTime.tryParse(json['startedAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
-      endedAt: DateTime.tryParse(json['endedAt'] as String? ?? '') ??
+      endedAt:
+          DateTime.tryParse(json['endedAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       focused: Duration(milliseconds: _readMs(json['focusedMs'])),
       planned: Duration(milliseconds: _readMs(json['plannedMs'])),

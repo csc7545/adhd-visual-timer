@@ -9,6 +9,9 @@ import '../../common/utils.dart';
 import '../../data/models/timer_status.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/timer_provider.dart';
+import '../../widgets/hairline_card.dart';
+import '../../widgets/inset_segmented.dart';
+import '../../widgets/primary_pill.dart';
 import '../../widgets/responsive_layout.dart';
 import '../../widgets/visual_disk_painter.dart';
 
@@ -30,7 +33,10 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   Widget build(BuildContext context) {
     final TimerState state = ref.watch(timerProvider);
 
-    ref.listen<TimerState>(timerProvider, (TimerState? previous, TimerState next) {
+    ref.listen<TimerState>(timerProvider, (
+      TimerState? previous,
+      TimerState next,
+    ) {
       if (previous == null) return;
       if (next.isOverrun && !previous.isOverrun) {
         _celebrate(next);
@@ -45,20 +51,25 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
 
   Widget _buildMobile(BuildContext context, TimerState state) {
     return SafeArea(
+      bottom: false,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
-          final double diskSize =
-              math.min(constraints.maxWidth - 12, 360).clamp(200.0, 360.0).toDouble();
+          final double diskSize = math
+              .min(constraints.maxWidth - 44, 346)
+              .clamp(220.0, 346.0)
+              .toDouble();
           return SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
+            padding: const EdgeInsets.fromLTRB(22, 10, 22, 96),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight: constraints.maxHeight - 42,
+                minHeight: constraints.maxHeight - 106,
               ),
               child: IntrinsicHeight(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    const _TopLine(),
+                    const SizedBox(height: 16),
                     _PresetBar(
                       customPresets: _customPresets,
                       onAddCustom: _addCustomPreset,
@@ -71,12 +82,12 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                       ),
                     ),
                     const Spacer(),
-                    _ProgressFooter(state: state),
-                    const SizedBox(height: 6),
+                    _MetaLine(state: state),
+                    const SizedBox(height: 8),
                     _HintLine(state: state),
                     const Spacer(),
-                    _SoundRow(state: state),
-                    const SizedBox(height: 16),
+                    Center(child: _SoundPill(state: state)),
+                    const SizedBox(height: 12),
                     _Controls(state: state),
                   ],
                 ),
@@ -90,9 +101,11 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
 
   Widget _buildTablet(BuildContext context, TimerState state) {
     return SafeArea(
+      bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(32, 24, 32, 32),
+        padding: const EdgeInsets.fromLTRB(32, 16, 32, 96),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: <Widget>[
             Expanded(
               flex: 5,
@@ -100,14 +113,17 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: <Widget>[
                   Flexible(
-                    child: AspectRatio(
-                      aspectRatio: 1,
-                      child: _Disk(state: state),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: AspectRatio(
+                        aspectRatio: 1,
+                        child: _Disk(state: state),
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 14),
-                  _ProgressFooter(state: state),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 20),
+                  _MetaLine(state: state),
+                  const SizedBox(height: 8),
                   _HintLine(state: state),
                 ],
               ),
@@ -119,13 +135,15 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
+                    const _TopLine(),
+                    const SizedBox(height: 18),
                     _PresetBar(
                       customPresets: _customPresets,
                       onAddCustom: _addCustomPreset,
                     ),
-                    const SizedBox(height: 24),
-                    _SoundRow(state: state),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 26),
+                    Center(child: _SoundPill(state: state)),
+                    const SizedBox(height: 26),
                     _Controls(state: state),
                     const SizedBox(height: 28),
                     const _TodayCard(),
@@ -155,26 +173,39 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
       context: context,
       builder: (BuildContext dialogContext) {
         return AlertDialog(
-          title: const Text('How long?'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              hintText: 'Minutes, e.g. 90',
-              suffixText: 'min',
-            ),
-            onSubmitted: (String value) =>
-                Navigator.of(dialogContext).pop(int.tryParse(value.trim())),
+          title: const Text('Custom length'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              TextField(
+                controller: controller,
+                autofocus: true,
+                keyboardType: TextInputType.number,
+                style: AppText.cardValue.copyWith(
+                  fontSize: 22,
+                  color: AppPalette.of(dialogContext).ink,
+                ),
+                decoration: const InputDecoration(
+                  hintText: 'Minutes',
+                  suffixText: 'min',
+                ),
+                onSubmitted: (String value) =>
+                    Navigator.of(dialogContext).pop(int.tryParse(value.trim())),
+              ),
+              const SizedBox(height: 12),
+              const _DialogNote('Anywhere from 1 to 180. No wrong answer.'),
+            ],
           ),
           actions: <Widget>[
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Cancel'),
             ),
-            FilledButton(
-              onPressed: () => Navigator.of(dialogContext)
-                  .pop(int.tryParse(controller.text.trim())),
+            TextButton(
+              onPressed: () =>
+                  Navigator.of(dialogContext)
+                      .pop(int.tryParse(controller.text.trim())),
               child: const Text('Use'),
             ),
           ],
@@ -193,11 +224,26 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   }
 }
 
-/// Five compact chips on one line: `10m · 15m · 25m · 45m · + Custom`.
-///
-/// The checkmark is off on purpose — it moves the label sideways when a length
-/// is picked, and it was the extra few pixels that pushed `+ Custom` onto a
-/// second line on a 390 px phone.
+/// A quiet line at the top: what screen this is, and what today already holds.
+class _TopLine extends ConsumerWidget {
+  const _TopLine();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final AppPalette p = AppPalette.of(context);
+    final int minutes = ref.watch(todayFocusMinutesProvider);
+    return Row(
+      children: <Widget>[
+        Eyebrow('Focus', color: p.inkMuted),
+        const Spacer(),
+        Eyebrow('Today · $minutes min'),
+      ],
+    );
+  }
+}
+
+/// The preset control: an inset capsule with the active length floating on it,
+/// and one compact `+` at the end for anything else.
 class _PresetBar extends ConsumerWidget {
   const _PresetBar({required this.customPresets, required this.onAddCustom});
 
@@ -206,45 +252,54 @@ class _PresetBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeData theme = Theme.of(context);
     final TimerState state = ref.watch(timerProvider);
+    final AppPalette p = AppPalette.of(context);
     final List<int> minutes = <int>[
       ...AppConstants.presetMinutes,
       ...customPresets,
     ];
 
-    TextStyle? chipLabel(bool selected) => theme.textTheme.labelLarge?.copyWith(
-          fontSize: 13,
-          letterSpacing: 0,
-          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-        );
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: <Widget>[
-          for (final int value in minutes) ...<Widget>[
-            ChoiceChip(
-              label: Text('${value}m'),
-              selected: state.totalMinutes == value,
-              showCheckmark: false,
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              labelStyle: chipLabel(state.totalMinutes == value),
-              onSelected: (_) =>
-                  ref.read(timerProvider.notifier).selectPreset(value),
-            ),
-            const SizedBox(width: 6),
-          ],
-          ActionChip(
-            label: const Text('+ Custom'),
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            labelStyle: chipLabel(false),
-            onPressed: onAddCustom,
+    return Row(
+      children: <Widget>[
+        Expanded(
+          child: InsetSegmented<int>(
+            options: <SegmentOption<int>>[
+              for (final int value in minutes)
+                SegmentOption<int>(
+                  value: value,
+                  label: '$value',
+                  unit: 'm',
+                  keyName: '$value',
+                  semanticsLabel: '$value minutes',
+                ),
+            ],
+            selected: state.totalMinutes,
+            keyPrefix: 'preset',
+            onSelected: (int value) =>
+                ref.read(timerProvider.notifier).selectPreset(value),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(width: 8),
+        Semantics(
+          button: true,
+          label: 'Custom length',
+          child: GestureDetector(
+            key: const ValueKey<String>('preset-add'),
+            behavior: HitTestBehavior.opaque,
+            onTap: onAddCustom,
+            child: Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: p.surface,
+                shape: BoxShape.circle,
+                border: Border.all(color: p.hairline),
+              ),
+              child: Icon(Icons.add_rounded, size: 18, color: p.ink),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -259,7 +314,9 @@ class _Disk extends StatelessWidget {
     final int totalMs = state.total.inMilliseconds;
     final double overtime = totalMs <= 0
         ? 0
-        : (state.overrunTime.inMilliseconds / totalMs).clamp(0.0, 1.0).toDouble();
+        : (state.overrunTime.inMilliseconds / totalMs)
+              .clamp(0.0, 1.0)
+              .toDouble();
 
     return VisualDisk(
       progress: state.progress,
@@ -277,8 +334,7 @@ class _Readout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    final ColorScheme scheme = theme.colorScheme;
+    final AppPalette p = AppPalette.of(context);
     final String clock = state.isOverrun
         ? '+${formatClock(state.overrunTime)}'
         : formatClock(state.remaining);
@@ -300,21 +356,13 @@ class _Readout extends StatelessWidget {
         children: <Widget>[
           FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(
-              clock,
-              style: AppTheme.timeDisplay(scheme.onSurface),
-            ),
+            child: Text(clock, style: AppText.clock.copyWith(color: p.ink)),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Text(
             caption,
             textAlign: TextAlign.center,
-            style: theme.textTheme.labelSmall?.copyWith(
-              fontSize: 10.5,
-              fontWeight: FontWeight.w600,
-              letterSpacing: 2.8,
-              color: scheme.onSurface.withAlpha(150),
-            ),
+            style: AppText.diskCaption.copyWith(color: p.inkFaint),
           ),
         ],
       ),
@@ -322,8 +370,28 @@ class _Readout extends StatelessWidget {
   }
 }
 
-/// The quiet line under the disk: the same voice the app uses everywhere, small
-/// enough that it never competes with the countdown.
+/// How much ran, and how many of the 233 dots are still lit.
+class _MetaLine extends StatelessWidget {
+  const _MetaLine({required this.state});
+
+  final TimerState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette p = AppPalette.of(context);
+    const int total = AppSpiral.particleCount;
+    final int lit = (total * (state.isOverrun ? 0 : state.progress)).round();
+
+    return Text(
+      'ELAPSED ${formatClock(state.elapsed)}   ·   $lit / $total DOTS',
+      textAlign: TextAlign.center,
+      style: AppText.metaLine.copyWith(color: p.inkFaint),
+    );
+  }
+}
+
+/// The quiet line under the disk: the app's voice, small enough that it never
+/// competes with the countdown.
 class _HintLine extends StatelessWidget {
   const _HintLine({required this.state});
 
@@ -331,7 +399,7 @@ class _HintLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
+    final AppPalette p = AppPalette.of(context);
     final String hint;
     if (state.isIdle) {
       hint = 'Tap start. That is the whole setup.';
@@ -345,88 +413,76 @@ class _HintLine extends StatelessWidget {
     return Text(
       hint,
       textAlign: TextAlign.center,
-      style: theme.textTheme.bodySmall?.copyWith(
-        fontSize: 11.5,
-        height: 1.3,
-        color: theme.colorScheme.onSurface.withAlpha(125),
-      ),
+      style: AppText.body.copyWith(fontSize: 11.5, color: p.inkMuted),
     );
   }
 }
 
-/// One quiet line under the disk: how much ran, and how many of the 233 dots
-/// are still lit. Same idea as the concept's `ELAPSED 2:00 · 200 TOTAL DOTS`.
-class _ProgressFooter extends StatelessWidget {
-  const _ProgressFooter({required this.state});
-
-  final TimerState state;
-
-  @override
-  Widget build(BuildContext context) {
-    final ThemeData theme = Theme.of(context);
-    const int total = AppSpiral.particleCount;
-    final int lit = (total * (state.isOverrun ? 0 : state.progress)).round();
-
-    return Text(
-      'ELAPSED ${formatClock(state.elapsed)}   ·   $lit / $total DOTS LEFT',
-      textAlign: TextAlign.center,
-      style: theme.textTheme.labelSmall?.copyWith(
-        fontSize: 10,
-        letterSpacing: 1.6,
-        color: theme.colorScheme.onSurface.withAlpha(120),
-      ),
-    );
-  }
-}
-
-class _SoundRow extends ConsumerWidget {
-  const _SoundRow({required this.state});
+/// Sound as one hairline capsule: tap to cycle Silence → Brown → Rain → Campfire.
+/// Four position dots say where you are, so nothing needs a label for "off".
+class _SoundPill extends ConsumerWidget {
+  const _SoundPill({required this.state});
 
   final TimerState state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final AppPalette p = AppPalette.of(context);
     final TimerNotifier notifier = ref.read(timerProvider.notifier);
     final bool enabled = state.sound != SoundOption.none;
-    final ThemeData theme = Theme.of(context);
 
-    return Container(
-      padding: const EdgeInsets.fromLTRB(14, 2, 6, 2),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withAlpha(12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: <Widget>[
-          Icon(
-            enabled ? Icons.graphic_eq : Icons.volume_off_outlined,
-            size: 20,
-            color: theme.colorScheme.onSurface.withAlpha(160),
+    return Semantics(
+      button: true,
+      label: 'Sound: ${state.sound.label}. Tap to change.',
+      child: GestureDetector(
+        key: const ValueKey<String>('sound-pill'),
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          const List<SoundOption> options = SoundOption.values;
+          final int next = (options.indexOf(state.sound) + 1) % options.length;
+          notifier.setSound(options[next]);
+        },
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          decoration: BoxDecoration(
+            color: p.surface,
+            borderRadius: BorderRadius.circular(17),
+            border: Border.all(color: p.hairline),
           ),
-          const SizedBox(width: 10),
-          PopupMenuButton<SoundOption>(
-            enabled: enabled,
-            onSelected: notifier.setSound,
-            itemBuilder: (BuildContext context) => <PopupMenuEntry<SoundOption>>[
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              Icon(
+                enabled ? Icons.graphic_eq_rounded : Icons.volume_off_outlined,
+                size: 15,
+                color: enabled ? p.sage : p.inkFaint,
+              ),
+              const SizedBox(width: 8),
+              Text(
+                state.sound.label,
+                style: AppText.meta.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: enabled ? p.ink : p.inkMuted,
+                ),
+              ),
+              const SizedBox(width: 12),
               for (final SoundOption option in SoundOption.values)
-                if (option != SoundOption.none)
-                  PopupMenuItem<SoundOption>(
-                    value: option,
-                    child: Text(option.label),
+                Padding(
+                  padding: const EdgeInsets.only(left: 3),
+                  child: Container(
+                    width: 3.5,
+                    height: 3.5,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: option == state.sound ? p.sage : p.hairline,
+                    ),
                   ),
+                ),
             ],
-            child: Text(
-              enabled ? state.sound.label : 'Silence',
-              style: theme.textTheme.labelLarge,
-            ),
           ),
-          const Spacer(),
-          Switch.adaptive(
-            value: enabled,
-            onChanged: (bool value) =>
-                notifier.setSound(value ? SoundOption.brown : SoundOption.none),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -440,52 +496,43 @@ class _Controls extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final TimerNotifier notifier = ref.read(timerProvider.notifier);
-    final ButtonStyle big = FilledButton.styleFrom(
-      minimumSize: const Size.fromHeight(56),
-      shape: const StadiumBorder(),
-    );
-    final ButtonStyle tonal = FilledButton.styleFrom(
-      minimumSize: const Size.fromHeight(56),
-      shape: const StadiumBorder(),
-      backgroundColor: Theme.of(context).colorScheme.primary.withAlpha(38),
-      foregroundColor: Theme.of(context).colorScheme.onSurface,
-    );
+
+    final Widget action;
+    if (state.isIdle) {
+      action = PrimaryPill(
+        label: 'Start focus',
+        icon: Icons.play_arrow_rounded,
+        onPressed: notifier.start,
+      );
+    } else if (state.isRunning) {
+      action = PrimaryPill(
+        label: 'Pause',
+        icon: Icons.pause_rounded,
+        tonal: true,
+        onPressed: notifier.pause,
+      );
+    } else if (state.isPaused) {
+      action = PrimaryPill(
+        label: 'Keep going',
+        icon: Icons.play_arrow_rounded,
+        onPressed: notifier.start,
+      );
+    } else {
+      action = PrimaryPill(
+        label: 'Another round',
+        icon: Icons.refresh_rounded,
+        onPressed: notifier.start,
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
-        if (state.isIdle)
-          FilledButton.icon(
-            onPressed: notifier.start,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Start focus'),
-            style: big,
-          ),
-        if (state.isRunning)
-          FilledButton.icon(
-            onPressed: notifier.pause,
-            icon: const Icon(Icons.pause_rounded),
-            label: const Text('Pause'),
-            style: tonal,
-          ),
-        if (state.isPaused)
-          FilledButton.icon(
-            onPressed: notifier.start,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: const Text('Keep going'),
-            style: big,
-          ),
-        if (state.isOverrun)
-          FilledButton.icon(
-            onPressed: notifier.start,
-            icon: const Icon(Icons.refresh_rounded),
-            label: const Text('Another round'),
-            style: big,
-          ),
-        const SizedBox(height: 2),
-        TextButton(
+        action,
+        const SizedBox(height: 6),
+        TextAction(
+          label: state.isOverrun ? 'Stop here' : 'Take a breath',
           onPressed: state.isIdle ? null : notifier.reset,
-          child: Text(state.isOverrun ? 'Stop here' : 'Take a breath (reset)'),
         ),
       ],
     );
@@ -498,28 +545,42 @@ class _TodayCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final int minutes = ref.watch(todayFocusMinutesProvider);
-    final ThemeData theme = Theme.of(context);
-    return Container(
+    final AppPalette p = AppPalette.of(context);
+    return HairlineCard(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.primary.withAlpha(18),
-        borderRadius: BorderRadius.circular(18),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text('Today', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 4),
-          Text('$minutes min', style: theme.textTheme.headlineSmall),
-          const SizedBox(height: 4),
+          const Eyebrow('Today'),
+          const SizedBox(height: 10),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.baseline,
+            textBaseline: TextBaseline.alphabetic,
+            children: <Widget>[
+              Text('$minutes', style: AppText.cardValue.copyWith(color: p.ink)),
+              const SizedBox(width: 4),
+              Text('min', style: AppText.unit.copyWith(color: p.inkMuted)),
+            ],
+          ),
+          const SizedBox(height: 6),
           Text(
             'No streaks to break here.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurface.withAlpha(140),
-            ),
+            style: AppText.meta.copyWith(color: p.inkFaint),
           ),
         ],
       ),
     );
+  }
+}
+
+class _DialogNote extends StatelessWidget {
+  const _DialogNote(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppPalette p = AppPalette.of(context);
+    return Text(text, style: AppText.meta.copyWith(color: p.inkFaint));
   }
 }

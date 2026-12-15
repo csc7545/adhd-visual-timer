@@ -52,6 +52,16 @@ Instead of digits counting down, a **disk physically shrinks** — the remaining
 
 ---
 
+## Design
+
+The whole UI follows one written design system: **[`DESIGN.md`](DESIGN.md)** — warm-paper
+canvas, hairline-bordered cards, a floating pill dock, inset segmented capsules, a quiet
+hairline switch and a bento summary row. Chrome stays colourless on purpose so the Fibonacci
+disk is the only saturated thing on screen. Tokens live in `lib/common/theme.dart`
+(`AppPalette`, `AppText`) and match the document one-to-one.
+
+---
+
 ## Tech stack
 
 | Layer | Choice | Notes |
@@ -79,7 +89,7 @@ lib/
 ├── app.dart                        # MaterialApp + 3-tab shell (IndexedStack)
 ├── common/
 │   ├── constants.dart              # presets, storage keys, sound assets, SoundOption
-│   ├── theme.dart                  # AppColors / AppTheme (light + OLED dark)
+│   ├── theme.dart                  # AppPalette tokens, AppText scale, AppTheme (light + OLED)
 │   ├── utils.dart                  # formatClock, isSameDay, weekdayLabel
 │   └── sound_player.dart           # just_audio wrapper that never throws
 ├── data/
@@ -98,10 +108,17 @@ lib/
 │   └── settings/settings_screen.dart # ③ settings
 └── widgets/
     ├── responsive_layout.dart      # mobile / tablet / desktop breakpoints
-    └── visual_disk_painter.dart    # VisualDiskPainter + VisualDisk
+    ├── floating_dock.dart          # blurred floating pill navigation
+    ├── inset_segmented.dart        # preset + theme segmented capsules
+    ├── hairline_card.dart          # card, divider, eyebrow
+    ├── quiet_switch.dart           # 46 × 28 sage toggle
+    ├── primary_pill.dart           # ink CTA pill + text action
+    └── visual_disk_painter.dart    # Fibonacci phyllotaxis disk + VisualDisk
 
 test/
-└── app_test.dart                   # formatClock / TimerState / FocusSession + app smoke test
+└── app_test.dart                   # formatClock / TimerState / FocusSession + UI smoke tests
+
+DESIGN.md                             # the design system this UI implements
 ```
 
 ---
@@ -121,7 +138,7 @@ Useful commands:
 
 ```bash
 flutter analyze    # → No issues found!
-flutter test       # → 11 tests, all passing
+flutter test       # → 16 tests, all passing
 ```
 
 > **Before store submission:** the Android `applicationId` / iOS bundle id are still the

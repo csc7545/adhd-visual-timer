@@ -54,10 +54,8 @@ void main() {
     });
 
     test('progress never goes below zero', () {
-      final TimerState state = TimerState.initial(minutes: 10).copyWith(
-        phase: TimerPhase.overrun,
-        remaining: Duration.zero,
-      );
+      final TimerState state = TimerState.initial(minutes: 10)
+          .copyWith(phase: TimerPhase.overrun, remaining: Duration.zero);
       expect(state.progress, 0.0);
     });
 
@@ -72,9 +70,8 @@ void main() {
     });
 
     test('copyWith keeps the current sound when not given one', () {
-      final TimerState state = TimerState.initial(minutes: 10).copyWith(
-        phase: TimerPhase.running,
-      );
+      final TimerState state = TimerState.initial(minutes: 10)
+          .copyWith(phase: TimerPhase.running);
       expect(state.sound.label, 'Silence');
       expect(state.totalMinutes, 10);
     });
@@ -100,29 +97,31 @@ void main() {
     });
 
     test('falls back to safe values on junk input', () {
-      final FocusSession restored = FocusSession.fromJson(const <String, dynamic>{});
+      final FocusSession restored = FocusSession.fromJson(
+        const <String, dynamic>{},
+      );
       expect(restored.id, '');
       expect(restored.focused, Duration.zero);
       expect(restored.completed, isFalse);
     });
   });
 
-  testWidgets('opens straight on the timer screen', (WidgetTester tester) async {
+  testWidgets('opens straight on the timer screen', (
+    WidgetTester tester,
+  ) async {
     SharedPreferences.setMockInitialValues(const <String, Object>{});
     await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
     await tester.pump();
 
     expect(find.text('Start focus'), findsOneWidget);
-    expect(find.text('Take a breath (reset)'), findsOneWidget);
-    expect(find.text('+ Custom'), findsOneWidget);
-    // Short labels keep the presets on one line at 390 px.
-    expect(find.text('10m'), findsOneWidget);
-    expect(find.text('45m'), findsOneWidget);
+    expect(find.text('Take a breath'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('preset-10')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('preset-add')), findsOneWidget);
+    // Idle clock for the default ten-minute block.
+    expect(find.text('10:00'), findsOneWidget);
   });
 
-  testWidgets('preset chips stay on a single line at 390 px', (
-    WidgetTester tester,
-  ) async {
+  testWidgets('presets share one row at 390 px', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues(const <String, Object>{});
     tester.view.physicalSize = const Size(780, 1688);
     tester.view.devicePixelRatio = 2.0;
@@ -132,14 +131,55 @@ void main() {
     await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
     await tester.pump();
 
-    final Iterable<Element> labels = <String>['10m', '15m', '25m', '45m', '+ Custom']
-        .map((String label) => tester.element(find.text(label)));
-    final Set<double> tops = labels
-        .map((Element element) {
-          final RenderBox box = element.renderObject! as RenderBox;
-          return box.localToGlobal(Offset.zero).dy.roundToDouble();
-        })
-        .toSet();
-    expect(tops.length, 1, reason: 'all five chips share one row');
+    final Set<double> tops = <String>['10', '15', '25', '45'].map((
+      String value,
+    ) {
+      final RenderBox box = tester.renderObject<RenderBox>(
+        find.byKey(ValueKey<String>('preset-$value')),
+      );
+      return box.localToGlobal(Offset.zero).dy.roundToDouble();
+    }).toSet();
+    expect(tops.length, 1, reason: 'all four presets share one row');
+  });
+
+  testWidgets('picking a preset updates the clock', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(const <String, Object>{});
+    await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey<String>('preset-45')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('45:00'), findsOneWidget);
+  });
+
+  testWidgets('sound pill cycles through the soundscapes', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(const <String, Object>{});
+    await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+    await tester.pump();
+
+    await tester.tap(find.byKey(const ValueKey<String>('sound-pill')));
+    await tester.pumpAndSettle();
+    expect(find.text('Brown noise'), findsOneWidget);
+  });
+
+  testWidgets('dock switches to history and settings', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(const <String, Object>{});
+    await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+    await tester.pump();
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your focus'), findsOneWidget);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Gentle haptics'), findsOneWidget);
   });
 }

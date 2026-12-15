@@ -7,6 +7,7 @@ import 'providers/settings_provider.dart';
 import 'screens/history/history_screen.dart';
 import 'screens/settings/settings_screen.dart';
 import 'screens/timer/timer_screen.dart';
+import 'widgets/floating_dock.dart';
 
 /// Root widget: themes, and the three-screen shell.
 class AdhdTimerApp extends ConsumerWidget {
@@ -46,30 +47,33 @@ class _HomeShellState extends State<HomeShell> {
     SettingsScreen(),
   ];
 
+  static const List<DockDestination> _destinations = <DockDestination>[
+    DockDestination(
+      label: 'Timer',
+      icon: Icons.timer_outlined,
+      activeIcon: Icons.timer,
+    ),
+    DockDestination(
+      label: 'History',
+      icon: Icons.grid_view_outlined,
+      activeIcon: Icons.grid_view_rounded,
+    ),
+    DockDestination(
+      label: 'Settings',
+      icon: Icons.tune_outlined,
+      activeIcon: Icons.tune_rounded,
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      extendBody: true,
       body: IndexedStack(index: _index, children: _screens),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (int value) => setState(() => _index = value),
-        destinations: const <NavigationDestination>[
-          NavigationDestination(
-            icon: Icon(Icons.timer_outlined),
-            selectedIcon: Icon(Icons.timer),
-            label: 'Timer',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view),
-            label: 'History',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.tune_outlined),
-            selectedIcon: Icon(Icons.tune),
-            label: 'Settings',
-          ),
-        ],
+      bottomNavigationBar: FloatingDock(
+        index: _index,
+        destinations: _destinations,
+        onSelected: (int value) => setState(() => _index = value),
       ),
     );
   }

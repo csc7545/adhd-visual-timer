@@ -38,9 +38,9 @@ class SessionsNotifier extends AsyncNotifier<List<FocusSession>> {
 }
 
 final AsyncNotifierProvider<SessionsNotifier, List<FocusSession>>
-    sessionsProvider =
-    AsyncNotifierProvider<SessionsNotifier, List<FocusSession>>(
-        SessionsNotifier.new);
+sessionsProvider = AsyncNotifierProvider<SessionsNotifier, List<FocusSession>>(
+  SessionsNotifier.new,
+);
 
 /// Today's total, in whole minutes.
 final Provider<int> todayFocusMinutesProvider = Provider<int>((ref) {
@@ -52,25 +52,27 @@ final Provider<int> todayFocusMinutesProvider = Provider<int>((ref) {
 /// One entry per day for the last seven days, oldest first (today is last).
 final Provider<List<DailyFocus>> weeklyFocusProvider =
     Provider<List<DailyFocus>>((ref) {
-  final List<FocusSession> sessions =
-      ref.watch(sessionsProvider).valueOrNull ?? const <FocusSession>[];
-  final DateTime now = DateTime.now();
-  final DateTime today = DateTime(now.year, now.month, now.day);
-  return List<DailyFocus>.generate(7, (int index) {
-    final DateTime day = today.subtract(Duration(days: 6 - index));
-    return DailyFocus(date: day, minutes: _minutesOn(sessions, day));
-  });
-});
+      final List<FocusSession> sessions =
+          ref.watch(sessionsProvider).valueOrNull ?? const <FocusSession>[];
+      final DateTime now = DateTime.now();
+      final DateTime today = DateTime(now.year, now.month, now.day);
+      return List<DailyFocus>.generate(7, (int index) {
+        final DateTime day = today.subtract(Duration(days: 6 - index));
+        return DailyFocus(date: day, minutes: _minutesOn(sessions, day));
+      });
+    });
 
 /// The five newest blocks, newest first.
 final Provider<List<FocusSession>> recentSessionsProvider =
     Provider<List<FocusSession>>((ref) {
-  final List<FocusSession> sessions =
-      ref.watch(sessionsProvider).valueOrNull ?? const <FocusSession>[];
-  final List<FocusSession> sorted = List<FocusSession>.of(sessions)
-    ..sort((FocusSession a, FocusSession b) => b.endedAt.compareTo(a.endedAt));
-  return sorted.take(5).toList();
-});
+      final List<FocusSession> sessions =
+          ref.watch(sessionsProvider).valueOrNull ?? const <FocusSession>[];
+      final List<FocusSession> sorted = List<FocusSession>.of(sessions)
+        ..sort(
+          (FocusSession a, FocusSession b) => b.endedAt.compareTo(a.endedAt),
+        );
+      return sorted.take(5).toList();
+    });
 
 int _minutesOn(List<FocusSession> sessions, DateTime day) {
   int seconds = 0;

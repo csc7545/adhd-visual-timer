@@ -56,8 +56,8 @@ class SessionRepository {
     sessions.add(session);
     final List<FocusSession> trimmed =
         sessions.length > AppConstants.maxStoredSessions
-            ? sessions.sublist(sessions.length - AppConstants.maxStoredSessions)
-            : sessions;
+        ? sessions.sublist(sessions.length - AppConstants.maxStoredSessions)
+        : sessions;
     final String encoded = jsonEncode(
       trimmed.map((FocusSession item) => item.toJson()).toList(),
     );

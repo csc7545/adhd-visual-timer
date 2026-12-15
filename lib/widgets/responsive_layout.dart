@@ -26,7 +26,8 @@ class ResponsiveLayout extends StatelessWidget {
   final double tabletBreakpoint;
   final double desktopBreakpoint;
 
-  static double _width(BuildContext context) => MediaQuery.of(context).size.width;
+  static double _width(BuildContext context) =>
+      MediaQuery.of(context).size.width;
 
   static bool isMobile(BuildContext context) => _width(context) < 650;
 

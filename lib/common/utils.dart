@@ -32,6 +32,14 @@ bool isSameDay(DateTime a, DateTime b) {
 
 /// `1` -> `Mon`, `7` -> `Sun`.
 String weekdayLabel(DateTime date) {
-  const List<String> labels = <String>['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+  const List<String> labels = <String>[
+    'Mon',
+    'Tue',
+    'Wed',
+    'Thu',
+    'Fri',
+    'Sat',
+    'Sun',
+  ];
   return labels[(date.weekday - 1) % 7];
 }

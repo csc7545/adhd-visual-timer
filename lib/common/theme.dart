@@ -1,33 +1,246 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Palette: calm pastels for daylight, true black for OLED at night.
-class AppColors {
-  const AppColors._();
+/// The design system's colour tokens, described in `DESIGN.md`.
+///
+/// Two palettes only: warm paper for daylight, deep obsidian for OLED at night.
+/// Chrome is deliberately colourless — hairline borders and paper fills carry the
+/// structure — so the phyllotaxis disk stays the one saturated thing on screen.
+@immutable
+class AppPalette extends ThemeExtension<AppPalette> {
+  const AppPalette({
+    required this.canvas,
+    required this.surface,
+    required this.sunken,
+    required this.hairline,
+    required this.divider,
+    required this.ink,
+    required this.inkMuted,
+    required this.inkFaint,
+    required this.sage,
+    required this.amber,
+    required this.ctaBg,
+    required this.ctaLabel,
+    required this.shadow,
+    required this.dockFill,
+  });
 
-  /// Focus disk (sage). Soft variant is used in dark mode.
-  static const Color focus = Color(0xFF6FA79A);
-  static const Color focusSoft = Color(0xFFA8CFC4);
+  /// App background, behind every screen.
+  final Color canvas;
 
-  /// Overtime disk (apricot). Warm on purpose: extra time is not an alarm.
-  static const Color rest = Color(0xFFDDA383);
-  static const Color restSoft = Color(0xFFF0CBB2);
+  /// Cards, raised rows, the active segment, the dock's base fill.
+  final Color surface;
 
-  /// The big action pill. A muted sage instead of the seeded deep teal, so the
-  /// start button sits inside the paper palette instead of shouting at it.
-  static const Color action = Color(0xFF7BA598);
+  /// Track of segmented controls, switch off-state, empty heatmap bar.
+  final Color sunken;
 
-  /// Light background (warm cream paper) and OLED dark surfaces.
-  static const Color paper = Color(0xFFF6F4EE);
-  static const Color oledBlack = Color(0xFF000000);
-  static const Color oledSurface = Color(0xFF111413);
+  /// The 1px border around every card, capsule and the dock.
+  final Color hairline;
+
+  /// The 1px separator *inside* cards and lists.
+  final Color divider;
+
+  /// Primary text and icons.
+  final Color ink;
+  final Color inkMuted;
+  final Color inkFaint;
+
+  /// The one accent: active states, collected data, "now".
+  final Color sage;
+
+  /// Overtime and unfinished blocks. Never a warning.
+  final Color amber;
+
+  /// Primary action pill.
+  final Color ctaBg;
+  final Color ctaLabel;
+
+  /// The only shadow colour in the app.
+  final Color shadow;
+
+  /// The dock's translucent fill, on top of its blur.
+  final Color dockFill;
+
+  static const AppPalette light = AppPalette(
+    canvas: Color(0xFFF7F5F0),
+    surface: Color(0xFFFFFFFF),
+    sunken: Color(0xFFEDEAE1),
+    hairline: Color(0xFFE7E3DA),
+    divider: Color(0xFFEFECE5),
+    ink: Color(0xFF18181B),
+    inkMuted: Color(0xFF6B6B70),
+    inkFaint: Color(0xFF9A968C),
+    sage: Color(0xFF4A7C6F),
+    amber: Color(0xFFD49B4B),
+    ctaBg: Color(0xFF18181B),
+    ctaLabel: Color(0xFFFCFAF4),
+    shadow: Color(0x0A1C1C1E),
+    dockFill: Color(0xC7FFFFFF),
+  );
+
+  static const AppPalette dark = AppPalette(
+    canvas: Color(0xFF0B0C0E),
+    surface: Color(0xFF141519),
+    sunken: Color(0xFF1C1E22),
+    hairline: Color(0xFF26282D),
+    divider: Color(0xFF1F2126),
+    ink: Color(0xFFF4F1EA),
+    inkMuted: Color(0xFFA5A29A),
+    inkFaint: Color(0xFF6E6C68),
+    sage: Color(0xFF8FBFAF),
+    amber: Color(0xFFE4B678),
+    ctaBg: Color(0xFFF4F1EA),
+    ctaLabel: Color(0xFF16171A),
+    shadow: Color(0x66000000),
+    dockFill: Color(0xCC141519),
+  );
+
+  bool get isDark => canvas.computeLuminance() < 0.2;
+
+  static AppPalette of(BuildContext context) =>
+      Theme.of(context).extension<AppPalette>() ?? light;
+
+  /// A sage mark at [alpha] percent (10 = active wash, 28 = low data point).
+  Color sageWash(int percent) => sage.withAlpha((255 * percent / 100).round());
+
+  @override
+  AppPalette copyWith({
+    Color? canvas,
+    Color? surface,
+    Color? sunken,
+    Color? hairline,
+    Color? divider,
+    Color? ink,
+    Color? inkMuted,
+    Color? inkFaint,
+    Color? sage,
+    Color? amber,
+    Color? ctaBg,
+    Color? ctaLabel,
+    Color? shadow,
+    Color? dockFill,
+  }) {
+    return AppPalette(
+      canvas: canvas ?? this.canvas,
+      surface: surface ?? this.surface,
+      sunken: sunken ?? this.sunken,
+      hairline: hairline ?? this.hairline,
+      divider: divider ?? this.divider,
+      ink: ink ?? this.ink,
+      inkMuted: inkMuted ?? this.inkMuted,
+      inkFaint: inkFaint ?? this.inkFaint,
+      sage: sage ?? this.sage,
+      amber: amber ?? this.amber,
+      ctaBg: ctaBg ?? this.ctaBg,
+      ctaLabel: ctaLabel ?? this.ctaLabel,
+      shadow: shadow ?? this.shadow,
+      dockFill: dockFill ?? this.dockFill,
+    );
+  }
+
+  @override
+  AppPalette lerp(covariant AppPalette? other, double t) {
+    if (other == null) return this;
+    return AppPalette(
+      canvas: Color.lerp(canvas, other.canvas, t)!,
+      surface: Color.lerp(surface, other.surface, t)!,
+      sunken: Color.lerp(sunken, other.sunken, t)!,
+      hairline: Color.lerp(hairline, other.hairline, t)!,
+      divider: Color.lerp(divider, other.divider, t)!,
+      ink: Color.lerp(ink, other.ink, t)!,
+      inkMuted: Color.lerp(inkMuted, other.inkMuted, t)!,
+      inkFaint: Color.lerp(inkFaint, other.inkFaint, t)!,
+      sage: Color.lerp(sage, other.sage, t)!,
+      amber: Color.lerp(amber, other.amber, t)!,
+      ctaBg: Color.lerp(ctaBg, other.ctaBg, t)!,
+      ctaLabel: Color.lerp(ctaLabel, other.ctaLabel, t)!,
+      shadow: Color.lerp(shadow, other.shadow, t)!,
+      dockFill: Color.lerp(dockFill, other.dockFill, t)!,
+    );
+  }
+}
+
+/// The type scale from `DESIGN.md` §3. Colours are applied with `copyWith`.
+class AppText {
+  const AppText._();
+
+  /// `25:00` inside the disk: light, tight, tabular.
+  static const TextStyle clock = TextStyle(
+    fontSize: 64,
+    fontWeight: FontWeight.w300,
+    letterSpacing: -1.5,
+    height: 1.0,
+    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+  );
+
+  /// `Your focus` — editorial page title.
+  static const TextStyle screenTitle = TextStyle(
+    fontSize: 28,
+    fontWeight: FontWeight.w700,
+    letterSpacing: -0.6,
+    height: 1.15,
+  );
+
+  static const TextStyle sectionTitle = TextStyle(
+    fontSize: 15,
+    fontWeight: FontWeight.w600,
+    letterSpacing: -0.2,
+    height: 1.25,
+  );
+
+  /// Bento values: big, light, tabular.
+  static const TextStyle cardValue = TextStyle(
+    fontSize: 34,
+    fontWeight: FontWeight.w400,
+    letterSpacing: -1.2,
+    height: 1.05,
+    fontFeatures: <FontFeature>[FontFeature.tabularFigures()],
+  );
+
+  static const TextStyle rowTitle = TextStyle(
+    fontSize: 13.5,
+    fontWeight: FontWeight.w500,
+    height: 1.3,
+  );
+
+  static const TextStyle body = TextStyle(fontSize: 12.5, height: 1.45);
+
+  static const TextStyle meta = TextStyle(fontSize: 11, height: 1.35);
+
+  static const TextStyle unit = TextStyle(fontSize: 12, height: 1.1);
+
+  /// Segment label (`25m`, `System`).
+  static const TextStyle segment = TextStyle(fontSize: 13, height: 1.0);
+
+  /// `TODAY`, `APPEARANCE`.
+  static const TextStyle eyebrow = TextStyle(
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.8,
+    height: 1.0,
+  );
+
+  /// `25 MIN FOCUS`.
+  static const TextStyle diskCaption = TextStyle(
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 2.6,
+    height: 1.0,
+  );
+
+  /// `ELAPSED 00:00 · 233 DOTS LEFT`.
+  static const TextStyle metaLine = TextStyle(
+    fontSize: 10,
+    fontWeight: FontWeight.w600,
+    letterSpacing: 1.4,
+    height: 1.0,
+  );
 }
 
 /// Particle colours for the Fibonacci spiral disk.
 ///
-/// Two moods only: the block still owed (sage at the middle, warm gold at the
+/// Two moods only: the block still owed (sage at the middle into warm gold at the
 /// rim) and the block already spent (a paper-tone whisper of the same dots).
-/// Overtime keeps the shapes and drops the green, so extra time never looks
-/// like a warning light.
+/// Overtime drops the green so extra time never looks like a warning light.
 class SpiralColors {
   const SpiralColors({
     required this.inner,
@@ -43,23 +256,20 @@ class SpiralColors {
   final Color overtimeInner;
   final Color overtimeOuter;
 
-  /// Daylight: sage green into warm gold on cream paper.
   static const SpiralColors light = SpiralColors(
-    inner: Color(0xFF6FA79A),
-    outer: Color(0xFFD8B073),
-    faded: Color(0xFFE3DCCB),
-    overtimeInner: Color(0xFFE0A279),
-    overtimeOuter: Color(0xFFD98E63),
+    inner: Color(0xFF5C8F80),
+    outer: Color(0xFFC9A063),
+    faded: Color(0xFFE6E1D6),
+    overtimeInner: Color(0xFFD89A6A),
+    overtimeOuter: Color(0xFFC98455),
   );
 
-  /// OLED: the same hues lifted so they read on true black, and faded dots sit
-  /// just a shade above it instead of glowing grey.
   static const SpiralColors dark = SpiralColors(
-    inner: Color(0xFFA8CFC4),
-    outer: Color(0xFFE3C68C),
-    faded: Color(0xFF252A27),
-    overtimeInner: Color(0xFFF0CBB2),
-    overtimeOuter: Color(0xFFE2A379),
+    inner: Color(0xFF8FBFAF),
+    outer: Color(0xFFE0C089),
+    faded: Color(0xFF20242A),
+    overtimeInner: Color(0xFFE6B183),
+    overtimeOuter: Color(0xFFD19065),
   );
 
   static SpiralColors of(BuildContext context) =>
@@ -69,82 +279,146 @@ class SpiralColors {
 class AppTheme {
   const AppTheme._();
 
-  static ThemeData get light {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.focus,
-      brightness: Brightness.light,
-    ).copyWith(surface: AppColors.paper);
-    return _build(scheme, scaffold: AppColors.paper);
-  }
+  /// Preview-only: `flutter test` paints text with the Ahem test font unless a
+  /// family is named, which turns every screenshot into grey squares. The golden
+  /// harness sets this to `Roboto`; the app leaves it null so each platform keeps
+  /// its own sans (SF Pro on iOS, Roboto on Android).
+  @visibleForTesting
+  static String? previewFontFamily;
 
-  static ThemeData get dark {
-    final ColorScheme scheme = ColorScheme.fromSeed(
-      seedColor: AppColors.focus,
-      brightness: Brightness.dark,
-    ).copyWith(surface: AppColors.oledBlack);
-    return _build(scheme, scaffold: AppColors.oledBlack);
-  }
+  static ThemeData get light => _build(AppPalette.light, Brightness.light);
 
-  static ThemeData _build(ColorScheme scheme, {required Color scaffold}) {
+  static ThemeData get dark => _build(AppPalette.dark, Brightness.dark);
+
+  static ThemeData _build(AppPalette p, Brightness brightness) {
+    final ColorScheme scheme = ColorScheme(
+      brightness: brightness,
+      primary: p.sage,
+      onPrimary: p.ctaLabel,
+      secondary: p.amber,
+      onSecondary: p.ink,
+      error: p.ink,
+      onError: p.canvas,
+      surface: p.surface,
+      onSurface: p.ink,
+      surfaceContainerHighest: p.sunken,
+      onSurfaceVariant: p.inkMuted,
+      outline: p.hairline,
+      outlineVariant: p.divider,
+    );
+
     final ThemeData base = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: scaffold,
+      scaffoldBackgroundColor: p.canvas,
+      canvasColor: p.canvas,
+      fontFamily: previewFontFamily,
+      splashFactory: InkRipple.splashFactory,
+      visualDensity: VisualDensity.standard,
     );
-    final TextTheme text = base.textTheme;
+
+    final TextTheme text = base.textTheme
+        .copyWith(
+          headlineSmall: AppText.screenTitle.copyWith(color: p.ink),
+          titleMedium: AppText.sectionTitle.copyWith(color: p.ink),
+          bodyMedium: AppText.body.copyWith(color: p.ink),
+          bodySmall: AppText.meta.copyWith(color: p.inkMuted),
+          labelLarge: AppText.segment.copyWith(color: p.ink),
+          labelSmall: AppText.eyebrow.copyWith(color: p.inkFaint),
+        )
+        .apply(
+          bodyColor: p.ink,
+          displayColor: p.ink,
+          fontFamily: previewFontFamily,
+        );
+
     return base.copyWith(
-      textTheme: text.copyWith(
-        titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w600),
-        bodyMedium: text.bodyMedium?.copyWith(height: 1.45),
-      ),
+      textTheme: text,
+      extensions: <ThemeExtension<dynamic>>[p],
+      scaffoldBackgroundColor: p.canvas,
+      dividerTheme: DividerThemeData(color: p.divider, thickness: 1, space: 1),
+      iconTheme: IconThemeData(color: p.inkMuted, size: 20),
       appBarTheme: AppBarTheme(
-        backgroundColor: scaffold,
+        backgroundColor: p.canvas,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
       ),
-      snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-      navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scaffold,
-        surfaceTintColor: Colors.transparent,
-        indicatorColor: scheme.primary.withAlpha(38),
-        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: p.ink,
+        contentTextStyle: AppText.body.copyWith(color: p.canvas),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        insetPadding: const EdgeInsets.fromLTRB(22, 0, 22, 104),
       ),
-      chipTheme: base.chipTheme.copyWith(
-        side: BorderSide.none,
-        backgroundColor: scheme.onSurface.withAlpha(14),
-        selectedColor: scheme.primary.withAlpha(48),
-        shape: const StadiumBorder(),
-        labelStyle: text.labelLarge?.copyWith(fontSize: 13, letterSpacing: 0),
-        labelPadding: const EdgeInsets.symmetric(horizontal: 2),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      dialogTheme: DialogThemeData(
+        backgroundColor: p.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: p.hairline),
+        ),
+        titleTextStyle: AppText.rowTitle.copyWith(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          color: p.ink,
+        ),
+        contentTextStyle: AppText.body.copyWith(color: p.inkMuted),
+        shadowColor: p.shadow,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: p.ink,
+          textStyle: AppText.body.copyWith(
+            fontWeight: FontWeight.w600,
+            fontSize: 13,
+          ),
+          shape: const StadiumBorder(),
+          splashFactory: NoSplash.splashFactory,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
+          backgroundColor: p.ctaBg,
+          foregroundColor: p.ctaLabel,
+          elevation: 0,
+          splashFactory: NoSplash.splashFactory,
           shape: const StadiumBorder(),
-          backgroundColor:
-              scheme.brightness == Brightness.dark ? null : AppColors.action,
-          foregroundColor:
-              scheme.brightness == Brightness.dark ? null : Colors.white,
-          textStyle: text.labelLarge?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+          textStyle: AppText.segment.copyWith(
+            fontSize: 15,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(shape: const StadiumBorder()),
+      popupMenuTheme: PopupMenuThemeData(
+        color: p.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: p.hairline),
+        ),
+        textStyle: AppText.rowTitle.copyWith(color: p.ink),
       ),
-    );
-  }
-
-  /// Digits for the countdown. Tabular figures keep every digit the same width,
-  /// so the clock does not jitter as the numbers change.
-  static TextStyle timeDisplay(Color color) {
-    return TextStyle(
-      color: color,
-      fontSize: 60,
-      fontWeight: FontWeight.w300,
-      letterSpacing: -2.2,
-      height: 1.02,
-      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      inputDecorationTheme: InputDecorationTheme(
+        filled: false,
+        hintStyle: AppText.body.copyWith(color: p.inkFaint),
+        suffixStyle: AppText.meta.copyWith(color: p.inkFaint),
+        enabledBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: p.hairline),
+        ),
+        focusedBorder: UnderlineInputBorder(
+          borderSide: BorderSide(color: p.sage, width: 1.4),
+        ),
+        contentPadding: const EdgeInsets.symmetric(vertical: 8),
+      ),
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: p.sage,
+        selectionColor: p.sageWash(20),
+        selectionHandleColor: p.sage,
+      ),
     );
   }
 }
