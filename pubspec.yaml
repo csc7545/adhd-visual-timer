@@ -1,0 +1,57 @@
+name: adhd_visual_timer
+description: "ADHD Timer: Visual Focus — a no-shame visual focus timer built with Flutter and Riverpod."
+publish_to: 'none'
+
+# 0.1.0 = skeleton (screens + state machine + local storage).
+version: 0.1.0+1
+
+environment:
+  # Verified against Flutter 3.50.3 / Dart 3.14.3 (stable, 2026-12).
+  # Material lives in the `material_ui` package from Flutter 3.47 on, which is
+  # why the floor is 3.47 and not 3.5.
+  sdk: '>=3.13.0 <4.0.0'
+  flutter: '>=3.47.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Material design system (split out of the Flutter SDK in 3.47)
+  material_ui: ^1.1.0
+
+  # State management
+  flutter_riverpod: ^2.5.1
+
+  # Models: annotations only. The models in lib/data/models are hand-written so
+  # `flutter run` works without code generation; Freezed is ready when we want it.
+  freezed_annotation: ^2.4.4
+  json_annotation: ^4.9.0
+
+  # Focus soundscapes (brown noise / rain)
+  just_audio: ^0.9.40
+
+  # Platform timer surface (week 2 roadmap)
+  flutter_local_notifications: ^17.2.2
+  wakelock_plus: ^1.2.8
+
+  # Rating prompt after the first finished block (week 2 roadmap)
+  in_app_review: ^2.0.9
+
+  # Local-only session storage (no account, no server)
+  shared_preferences: ^2.3.2
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  build_runner: ^2.4.12
+  freezed: ^2.5.7
+  json_serializable: ^6.8.0
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+
+  # Sound files land here in week 2; uncomment once the assets exist,
+  # otherwise `flutter pub get` fails on a missing folder.
+  # assets:
+  #   - assets/audio/
