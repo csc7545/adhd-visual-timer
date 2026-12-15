@@ -46,7 +46,7 @@ Instead of digits counting down, a **disk physically shrinks** — the remaining
 
 | | Screen | What it does |
 | --- | --- | --- |
-| ① | **Timer** | Presets (10 / 15 / 25 / 45 min + custom), the shrinking disk, one primary button, soundscape toggle. Two columns from 650 px. |
+| ① | **Timer** | Presets (10 / 15 / 25 / 45 min + custom), the shrinking disk, one 52 px control deck (soundscape · start/pause/resume · reset). Two columns from 650 px. |
 | ② | **History** | Today and week totals, a 7-day heatmap, the last five blocks. Empty cells are grey, never red. |
 | ③ | **Settings** | Haptics, keep-screen-on, theme (system / light / OLED dark), clear local history. |
 
@@ -114,7 +114,8 @@ lib/
     ├── inset_segmented.dart        # preset + theme segmented capsules
     ├── hairline_card.dart          # card, divider, eyebrow
     ├── quiet_switch.dart           # 46 × 28 sage toggle
-    ├── primary_pill.dart           # ink CTA pill + text action
+    ├── primary_pill.dart           # ink CTA pill (54 standalone / 52 in the deck)
+    ├── control_deck.dart           # one 52 px row: sound · action · reset
     └── visual_disk_painter.dart    # Fibonacci phyllotaxis disk + VisualDisk
 
 test/

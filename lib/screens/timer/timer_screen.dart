@@ -11,6 +11,7 @@ import '../../providers/session_provider.dart';
 import '../../providers/timer_provider.dart';
 import '../../widgets/app_page_header.dart';
 import '../../widgets/atoms.dart';
+import '../../widgets/control_deck.dart';
 import '../../widgets/hairline_card.dart';
 import '../../widgets/inset_segmented.dart';
 import '../../widgets/primary_pill.dart';
@@ -57,6 +58,9 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
   }
 
   Widget _buildMobile(BuildContext context, TimerState state) {
+    // The control deck sits one `lg` above the dock reserve, so the single row
+    // floats over the paper instead of leaning on the dock.
+    const double bottomInset = AppSpace.dockReserve + AppSpace.lg;
     return SafeArea(
       bottom: false,
       child: LayoutBuilder(
@@ -70,12 +74,11 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
               AppSpace.page,
               AppSpace.lg,
               AppSpace.page,
-              AppSpace.dockReserve,
+              bottomInset,
             ),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                minHeight:
-                    constraints.maxHeight - AppSpace.lg - AppSpace.dockReserve,
+                minHeight: constraints.maxHeight - AppSpace.lg - bottomInset,
               ),
               child: IntrinsicHeight(
                 child: Column(
@@ -99,9 +102,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                     const SizedBox(height: AppSpace.sm),
                     _HintLine(state: state),
                     const Spacer(),
-                    Center(child: _SoundPill(state: state)),
-                    const SizedBox(height: AppSpace.md),
-                    _Controls(state: state),
+                    _Deck(state: state),
                   ],
                 ),
               ),
@@ -160,9 +161,7 @@ class _TimerScreenState extends ConsumerState<TimerScreen> {
                       onAddCustom: _addCustomPreset,
                     ),
                     const SizedBox(height: AppSpace.xl),
-                    Center(child: _SoundPill(state: state)),
-                    const SizedBox(height: AppSpace.xl),
-                    _Controls(state: state),
+                    _Deck(state: state),
                     const SizedBox(height: AppSpace.xl),
                     const _TodayCard(),
                   ],
@@ -434,114 +433,72 @@ class _HintLine extends StatelessWidget {
   }
 }
 
-/// Sound as one hairline control: tap to cycle Silence → Brown → Rain → Campfire.
-/// Four position dots say where you are, so nothing needs a label for "off".
-class _SoundPill extends ConsumerWidget {
-  const _SoundPill({required this.state});
-
-  final TimerState state;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final AppPalette p = AppPalette.of(context);
-    final TimerNotifier notifier = ref.read(timerProvider.notifier);
-    final bool enabled = state.sound != SoundOption.none;
-
-    return Semantics(
-      button: true,
-      label: 'Sound: ${state.sound.label}. Tap to change.',
-      child: GestureDetector(
-        key: const ValueKey<String>('sound-pill'),
-        behavior: HitTestBehavior.opaque,
-        onTap: () {
-          const List<SoundOption> options = SoundOption.values;
-          final int next = (options.indexOf(state.sound) + 1) % options.length;
-          notifier.setSound(options[next]);
-        },
-        child: HairlineSurface(
-          height: 36,
-          radius: AppRadius.control,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Icon(
-                enabled ? Icons.graphic_eq_rounded : Icons.volume_off_outlined,
-                size: 15,
-                color: enabled ? p.sage : p.inkFaint,
-              ),
-              const SizedBox(width: AppSpace.sm),
-              Text(
-                state.sound.label,
-                style: AppText.body.copyWith(
-                  fontWeight: FontWeight.w500,
-                  color: enabled ? p.ink : p.inkMuted,
-                ),
-              ),
-              const SizedBox(width: AppSpace.md),
-              for (final SoundOption option in SoundOption.values)
-                Padding(
-                  padding: const EdgeInsets.only(left: AppSpace.xs),
-                  child: AppDot(
-                    size: 3,
-                    color: option == state.sound ? p.sage : p.hairline,
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _Controls extends ConsumerWidget {
-  const _Controls({required this.state});
+/// Every control the timer has, in one 52 px row: sound capsule, one primary
+/// action, and a reset square that only exists while a block is in flight.
+///
+/// The three-storey stack that used to sit here (sound capsule, full-width CTA,
+/// text action) took 168 px and crowded the floating dock; this takes 52 and
+/// hands the difference back to the spiral.
+class _Deck extends ConsumerWidget {
+  const _Deck({required this.state});
 
   final TimerState state;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final TimerNotifier notifier = ref.read(timerProvider.notifier);
+    final bool sounding = state.sound != SoundOption.none;
 
     final Widget action;
     if (state.isIdle) {
       action = PrimaryPill(
+        key: const ValueKey<String>('deck-action'),
         label: 'Start focus',
         icon: Icons.play_arrow_rounded,
+        height: ControlDeck.height,
         onPressed: notifier.start,
       );
     } else if (state.isRunning) {
       action = PrimaryPill(
+        key: const ValueKey<String>('deck-action'),
         label: 'Pause',
         icon: Icons.pause_rounded,
         style: PrimaryPillStyle.outlined,
+        height: ControlDeck.height,
         onPressed: notifier.pause,
       );
     } else if (state.isPaused) {
       action = PrimaryPill(
-        label: 'Keep going',
+        key: const ValueKey<String>('deck-action'),
+        label: 'Resume',
         icon: Icons.play_arrow_rounded,
+        height: ControlDeck.height,
         onPressed: notifier.start,
       );
     } else {
       action = PrimaryPill(
+        key: const ValueKey<String>('deck-action'),
         label: 'Another round',
-        icon: Icons.refresh_rounded,
+        icon: Icons.play_arrow_rounded,
+        height: ControlDeck.height,
         onPressed: notifier.start,
       );
     }
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: <Widget>[
-        action,
-        const SizedBox(height: AppSpace.xs),
-        TextAction(
-          label: state.isOverrun ? 'Stop here' : 'Take a breath',
-          onPressed: state.isIdle ? null : notifier.reset,
-        ),
-      ],
+    return ControlDeck(
+      soundIcon: sounding
+          ? Icons.graphic_eq_rounded
+          : Icons.volume_off_outlined,
+      soundLabel: state.sound.shortLabel,
+      soundSemantics: 'Sound: ${state.sound.label}. Tap to change.',
+      soundOn: sounding,
+      onSoundTap: () {
+        const List<SoundOption> options = SoundOption.values;
+        final int next = (options.indexOf(state.sound) + 1) % options.length;
+        notifier.setSound(options[next]);
+      },
+      action: action,
+      onReset: state.isIdle ? null : notifier.reset,
     );
   }
 }

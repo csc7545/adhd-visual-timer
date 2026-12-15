@@ -10,9 +10,9 @@ titles) × *Headspace* (warm paper tones, organic softness, friendly voice)
 × 2026 indie/iOS flagship chrome (floating dock, inset segmented capsules, bento
 summary cards).
 
-**Status:** v4 — token-locked. Every number in this document exists once, in
-`lib/common/tokens.dart`. Screen code contains no colour literal and no radius
-literal (see §11).
+**Status:** v5 — token-locked, one-row control deck. Every number in this
+document exists once, in `lib/common/tokens.dart`. Screen code contains no
+colour literal and no radius literal (see §11).
 
 ---
 
@@ -175,7 +175,8 @@ Rules:
 - Inactive: transparent capsule, `inkFaint` icon, `inkMuted` label. 220 ms
   `easeOutCubic`.
 - Content scrolls behind the dock (`extendBody`); every screen reserves
-  `AppSpace.dockReserve` (96) bottom padding.
+  `AppSpace.dockReserve` (96) bottom padding, and the timer adds one `lg` (16) on
+  top of it so its control deck floats above the dock.
 
 ### 4.3 Inset segmented capsule (presets, theme)
 
@@ -202,32 +203,56 @@ Rules:
 - The disk is never framed in a card, ring or circle border. It sits directly on
   the canvas with at least 24 px of empty paper on every side.
 
-### 4.5 Meta line, hint, sound capsule
+### 4.5 Meta line, hint, and the control deck
 
 - **Meta line** under the disk, centred: `ELAPSED 00:00 · 233 / 233 DOTS`
   (`AppText.metaLine`, `inkFaint`, middot separator).
 - **Hint line**: `AppText.hint`, `inkMuted`, centred, one line, 8 px under the
   meta.
-- **Sound capsule**: `HairlineSurface`, height 36, radius **14**, `surface`,
-  1 px `hairline`, 16 px horizontal padding, no shadow. Speaker glyph 15
-  (`sage` when on, `inkFaint` when off), 8 px gap, sound label `body` 500 in
-  `ink`, 12 px gap, four 3 px dots — active `sage`, others `hairline`. Tapping
-  cycles Silence → Brown → Rain → Campfire. No switch, no dropdown, no panel.
+- **Control deck** (`ControlDeck`, `lib/widgets/control_deck.dart`): the timer's
+  entire control surface in **one 52 px row** — sound capsule · primary action ·
+  reset square. Idle is two pieces; a block in flight is three. Every piece is
+  52 tall, so the row reads as one shelf, not three stacked controls.
+  - **Sound capsule** (left): fixed **104 px** slot, height **52**,
+    `AppRadius.control`, `surface` fill, 1 px `hairline`, 12 px horizontal
+    padding; glyph 16 (`sage` when a soundscape is on, `inkFaint` when off), 8 px
+    gap, one word `body` 500 in `ink` / `inkMuted` — `Silence` · `Brown` ·
+    `Rain` · `Fire` (`SoundOption.shortLabel`; the full name stays in the spoken
+    label). Tapping cycles silence → brown → rain → fire. No switch, no dropdown,
+    no position dots: the word is the state. The slot is fixed, not intrinsic, so
+    cycling never moves the action beside it.
+  - **Primary action** (middle): `Expanded` pill at deck height **52** —
+    `Start focus` · `Pause` · `Resume` · `Another round` (§4.6).
+  - **Reset square** (right): 52 × 52 `SquircleIconButton`, `refresh_rounded` 20,
+    `tooltip: 'Take a breath'`; it exists only while a block is in flight
+    (`!state.isIdle`) and settles in over 200 ms. Idle has nothing to reset, so
+    the deck stays two pieces instead of holding an empty slot.
+  - **Narrow decks (< 300 px** — a 320 px phone, a tablet's right column) drop the
+    capsule's word for a 52 × 52 icon square so the action keeps room for
+    `Another round`; the word remains in the accessibility label.
+- Nothing is stacked under the deck: the old `Take a breath` text row and the
+  full-width CTA it sat under are gone, and the ~116 px they took goes back to
+  the paper around the spiral. The deck itself sits one `AppSpace.lg` above the
+  dock reserve, so it floats over the paper instead of leaning on the dock.
 
 ### 4.6 Primary action
 
 - **One colour family, two emphases.**
-  - `solid` (`Start focus`, `Keep going`, `Another round`): `ctaBg` fill,
+  - `solid` (`Start focus`, `Resume`, `Another round`): `ctaBg` fill,
     `ctaLabel` label, shadow.
   - `outlined` (`Pause`, a block already in flight): `surface` fill, 1 px `ink`
     edge, `ink` label, no shadow.
-  - Geometry is identical in both: full content width, height 54, radius **14**,
-  `AppText.button` 15/600, icon 18 with 8 px gap, press = 0.98 scale over 120 ms.
+  - Geometry is identical in both: full content width, height **54** standing
+    alone and **52** inside the control deck (§4.5), radius **14**,
+    `AppText.button` 15/600, icon 18 with 8 px gap, press = 0.98 scale over
+    120 ms. The label yields (one line, ellipsis) when a narrow deck squeezes the
+    pill rather than overflowing the row.
 - The fill never swaps to a different colour between states; the button means the
   same thing whether it starts or holds a block.
-- **Secondary text action**: 12.5/500 `inkMuted` centred, 38 px tall hit area, no
-  border, no fill (`Take a breath`, `Stop here`). Disabled drops to 40 % alpha;
-  it is never hidden, so the escape route is always visible.
+- **The escape hatch is the deck's reset square**, not a text row: `Take a breath`
+  is its tooltip and its accessibility label. While a block is in flight the
+  square is always there, so the way out is never hidden; in idle there is
+  nothing to escape and the slot is not drawn at all.
 
 ### 4.7 Bento summary card (History)
 
@@ -303,9 +328,9 @@ Rules:
   24 px between history sections. When in doubt, delete an element rather than
   tighten a gap.
 - **Timer rhythm**: header → 16 → preset track 44 → flexible → disk → flexible →
-  meta → 8 → hint → flexible → sound 36 → 12 → CTA 54 → 4 → text action 38 →
-  dock reserve 96. Flexible gaps absorb height, so 390 × 844 never scrolls and
-  never overflows.
+  meta → 8 → hint → flexible → deck 52 → 16 + dock reserve 96. Flexible gaps
+  absorb height, so 390 × 844 never scrolls and never overflows, and the deck is
+  the only thing between the hint and the dock.
 - **Widths**: content max 520 on tablets (single column), 640 for the two-column
   tablet timer (disk left 5 : controls right 4, 36 px gutter).
 
@@ -317,7 +342,7 @@ Rules:
 | --- | --- | --- | --- |
 | 0 | Canvas | — | — |
 | 1 | Card / inset group | 1 px `#E7E3DA`, shadow `rgba(28,28,30,.04) blur 10 y+2` | 1 px `#26282D`, no shadow |
-| 2 | Active segment, sound capsule | `#FFFFFF` + `rgba(28,28,30,.06) blur 6 y+1` | `#141519` + 1 px `#26282D` |
+| 2 | Active segment, deck sound capsule | `#FFFFFF` + `rgba(28,28,30,.06) blur 6 y+1` | `#141519` + 1 px `#26282D` |
 | 3 | Floating dock | blur 24 + `rgba(28,28,30,.10) blur 30 y+10` | blur 24 + `rgba(0,0,0,.45)` |
 | 4 | Dialog | scrim + `rgba(28,28,30,.12) blur 40` | scrim + `rgba(0,0,0,.55)` |
 
@@ -336,7 +361,8 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
 - Do use one hairline (1 px, `#E7E3DA` / `#26282D`) for every edge.
 - Do keep numerals tabular, light and baseline-aligned with their unit.
 - Do write copy in the app's voice: short, warm, no blame, no exclamation.
-- Do keep the escape hatch (`Take a breath`) always visible on the timer screen.
+- Do keep the deck's reset square in the row whenever a block is in flight, so
+  the way out is never hidden.
 - Do reserve 96 px at the bottom of every scroll view for the dock.
 - Do treat 390 × 844 as the reference canvas and verify 360 × 640 still fits
   without overflow.
@@ -373,23 +399,26 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
   `min(width − 44, 346)` and the column scrolls rather than compressing gaps
   below 8 px. The preset track scrolls horizontally inside its capsule.
 - **Tablet (650–1099)**: timer becomes two columns — disk (5) left, header /
-  presets / sound / CTA / today card (4) right, 36 px gutter, page padding 32.
-  History and Settings keep one column at max 520 px, centred.
+  presets / control deck / today card (4) right, 36 px gutter, page padding 32.
+  The deck reads its own width: below 300 px (a 650 px tablet's right column) the
+  sound capsule drops to an icon square (§4.5). History and Settings keep one
+  column at max 520 px, centred.
 - **Desktop (≥ 1100)**: same as tablet with a 640 px content cap; no separate
   layout is invented.
 - **Dark mode**: driven by `ThemeMode.system|light|dark`; dark is a true-OLED
   `#0B0C0E` canvas, not a dimmed light theme. Hairlines carry the structure that
   shadows carry in light mode.
 - **Text scaling**: layout tolerates `textScaler` up to 1.2; above that the
-  screens scroll. No control is smaller than a 36 × 36 hit area, and the primary
-  pill is 54 tall at every size.
+  screens scroll. No control is smaller than a 36 × 36 hit area, the control deck
+  is 52 tall at every size (the standalone pill is 54), and the deck drops the
+  sound word below 300 px of deck width instead of shrinking type.
 
 ---
 
 ## 9. Motion
 
-- Durations: 120 ms (press), 180–220 ms (segment/dock/toggle), 340 ms (disk
-  tween), 3 s (snackbar).
+- Durations: 120 ms (press), 180–220 ms (segment/dock/toggle; the deck's reset
+  square settles into the row in 200 ms), 340 ms (disk tween), 3 s (snackbar).
 - Curves: `easeOutCubic` for enters, `easeInOut` for state swaps, `linear` only
   for the disk's progress tween.
 - Animate colour, opacity and scale. Never animate the height of a page block.
@@ -409,7 +438,8 @@ both a strong shadow and a coloured fill; no shadow is darker than 12 % alpha.
 | Floating dock | `lib/widgets/floating_dock.dart` |
 | Inset segmented capsule | `lib/widgets/inset_segmented.dart` |
 | Quiet switch | `lib/widgets/quiet_switch.dart` |
-| Primary pill / text action | `lib/widgets/primary_pill.dart` |
+| Primary pill | `lib/widgets/primary_pill.dart` |
+| Control deck (sound · action · reset) | `lib/widgets/control_deck.dart` |
 | Card, surface, divider, eyebrow | `lib/widgets/hairline_card.dart` |
 | Dot, icon button, heatmap bar | `lib/widgets/atoms.dart` |
 | Disk painting | `lib/widgets/visual_disk_painter.dart` |

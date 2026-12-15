@@ -38,15 +38,19 @@ class AppConstants {
 
 /// A background soundscape, selectable from the timer screen.
 enum SoundOption {
-  none('Silence', null),
-  brown('Brown noise', AppConstants.brownNoiseAsset),
-  rain('Rain', AppConstants.rainAsset),
-  campfire('Campfire', AppConstants.campfireAsset);
+  none('Silence', 'Silence', null),
+  brown('Brown noise', 'Brown', AppConstants.brownNoiseAsset),
+  rain('Rain', 'Rain', AppConstants.rainAsset),
+  campfire('Campfire', 'Fire', AppConstants.campfireAsset);
 
-  const SoundOption(this.label, this.assetPath);
+  const SoundOption(this.label, this.shortLabel, this.assetPath);
 
-  /// Short label shown in the UI.
+  /// Full name, used where there is room: spoken labels and the settings copy.
   final String label;
+
+  /// One word for the 52 px control deck: `Silence` · `Brown` · `Rain` · `Fire`.
+  /// The deck has no second line to explain `Brown noise` in, so it does not try.
+  final String shortLabel;
 
   /// Asset to loop, or null for silence.
   final String? assetPath;

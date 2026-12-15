@@ -12,6 +12,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+/// A running timer never settles: its 100 ms ticker keeps the disk moving, so
+/// `pumpAndSettle` would run out of frames. A started block is advanced by hand
+/// instead — one frame for the state change, 300 ms for the deck's 200 ms width
+/// animation.
+Future<void> pumpRunning(WidgetTester tester) async {
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 300));
+}
+
 void main() {
   group('formatClock', () {
     test('pads minutes and seconds', () {
@@ -177,7 +186,10 @@ void main() {
     await tester.pump();
 
     expect(find.text('Start focus'), findsOneWidget);
-    expect(find.text('Take a breath'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('deck-sound')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('deck-action')), findsOneWidget);
+    // Idle has nothing to reset: the deck is two pieces, not three.
+    expect(find.byKey(const ValueKey<String>('deck-reset')), findsNothing);
     expect(find.byKey(const ValueKey<String>('preset-10')), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('preset-add')), findsOneWidget);
     // Idle clock for the default ten-minute block.
@@ -218,16 +230,150 @@ void main() {
     expect(find.text('45:00'), findsOneWidget);
   });
 
-  testWidgets('sound pill cycles through the soundscapes', (
+  testWidgets('the sound end of the deck cycles one word at a time', (
     WidgetTester tester,
   ) async {
     SharedPreferences.setMockInitialValues(const <String, Object>{});
     await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
     await tester.pump();
 
-    await tester.tap(find.byKey(const ValueKey<String>('sound-pill')));
+    expect(find.text('Silence'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('deck-sound')));
     await tester.pumpAndSettle();
-    expect(find.text('Brown noise'), findsOneWidget);
+    expect(find.text('Brown'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('deck-sound')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rain'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('deck-sound')));
+    await tester.pumpAndSettle();
+    expect(find.text('Fire'), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('deck-sound')));
+    await tester.pumpAndSettle();
+    expect(find.text('Silence'), findsOneWidget);
+  });
+
+  testWidgets('the deck is one 52 px row at 390 px', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(const <String, Object>{});
+    tester.view.physicalSize = const Size(780, 1688);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+    await tester.pump();
+
+    final Rect sound = tester.getRect(
+      find.byKey(const ValueKey<String>('deck-sound')),
+    );
+    final Rect action = tester.getRect(
+      find.byKey(const ValueKey<String>('deck-action')),
+    );
+    expect(sound.height, 52, reason: 'sound capsule is deck height');
+    expect(action.height, 52, reason: 'action pill is deck height');
+    expect(sound.top, action.top, reason: 'both pieces sit on one row');
+    expect(
+      action.left,
+      greaterThanOrEqualTo(sound.right),
+      reason: 'sound and action never overlap',
+    );
+
+    await tester.tap(find.text('Start focus'));
+    await pumpRunning(tester);
+
+    final Rect runningAction = tester.getRect(
+      find.byKey(const ValueKey<String>('deck-action')),
+    );
+    final Rect reset = tester.getRect(
+      find.byKey(const ValueKey<String>('deck-reset')),
+    );
+    expect(reset.width, 52);
+    expect(reset.height, 52);
+    expect(reset.top, runningAction.top, reason: 'reset joins the same row');
+    expect(runningAction.right, lessThanOrEqualTo(reset.left));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the deck never overflows at 360 px, in any sound state', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(const <String, Object>{});
+    tester.view.physicalSize = const Size(720, 1280);
+    tester.view.devicePixelRatio = 2.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+    await tester.pump();
+
+    for (int i = 0; i < 4; i++) {
+      final Rect sound = tester.getRect(
+        find.byKey(const ValueKey<String>('deck-sound')),
+      );
+      final Rect action = tester.getRect(
+        find.byKey(const ValueKey<String>('deck-action')),
+      );
+      expect(sound.left, closeTo(22, 0.01), reason: 'deck starts on the page gutter');
+      expect(
+        action.right,
+        closeTo(360 - 22, 0.01),
+        reason: 'idle deck ends on the gutter',
+      );
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.byKey(const ValueKey<String>('deck-sound')));
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.text('Start focus'));
+    await pumpRunning(tester);
+    final Rect reset = tester.getRect(
+      find.byKey(const ValueKey<String>('deck-reset')),
+    );
+    expect(
+      reset.right,
+      closeTo(360 - 22, 0.01),
+      reason: 'reset closes the deck on the gutter',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('reset appears only while a block is in flight', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(const <String, Object>{});
+    await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+    await tester.pump();
+
+    expect(find.byKey(const ValueKey<String>('deck-reset')), findsNothing);
+
+    await tester.tap(find.text('Start focus'));
+    await pumpRunning(tester);
+    expect(find.byKey(const ValueKey<String>('deck-reset')), findsOneWidget);
+
+    await tester.tap(find.byKey(const ValueKey<String>('deck-reset')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('deck-reset')), findsNothing);
+    expect(find.text('Start focus'), findsOneWidget);
+  });
+
+  testWidgets('pausing swaps the action to Resume in the same row', (
+    WidgetTester tester,
+  ) async {
+    SharedPreferences.setMockInitialValues(const <String, Object>{});
+    await tester.pumpWidget(const ProviderScope(child: AdhdTimerApp()));
+    await tester.pump();
+
+    await tester.tap(find.text('Start focus'));
+    await tester.pump();
+    await tester.tap(find.text('Pause'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Resume'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('deck-reset')), findsOneWidget);
   });
 
   testWidgets('the running state is ink outlined, not a different colour', (

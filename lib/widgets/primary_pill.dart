@@ -10,8 +10,8 @@ import '../common/tokens.dart';
 /// colour, so the button means the same thing in every state.
 enum PrimaryPillStyle { solid, outlined }
 
-/// The primary action: a 54 px ink pill with [AppRadius.control] corners, and a
-/// 0.98 press scale instead of a ripple.
+/// The primary action: an ink pill with [AppRadius.control] corners, and a 0.98
+/// press scale instead of a ripple.
 class PrimaryPill extends StatefulWidget {
   const PrimaryPill({
     super.key,
@@ -19,12 +19,18 @@ class PrimaryPill extends StatefulWidget {
     required this.onPressed,
     this.icon,
     this.style = PrimaryPillStyle.solid,
+    this.height = defaultHeight,
   });
+
+  /// 54 px where the pill stands alone; the timer's control deck passes 52 so
+  /// the pill, the sound capsule and the reset square share one line height.
+  static const double defaultHeight = 54;
 
   final String label;
   final IconData? icon;
   final PrimaryPillStyle style;
   final VoidCallback? onPressed;
+  final double height;
 
   @override
   State<PrimaryPill> createState() => _PrimaryPillState();
@@ -58,7 +64,7 @@ class _PrimaryPillState extends State<PrimaryPill> {
           curve: Curves.easeOutCubic,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 180),
-            height: 54,
+            height: widget.height,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: background,
@@ -83,9 +89,16 @@ class _PrimaryPillState extends State<PrimaryPill> {
                   Icon(icon, size: 18, color: foreground),
                   const SizedBox(width: AppSpace.sm),
                 ],
-                Text(
-                  widget.label,
-                  style: AppText.button.copyWith(color: foreground),
+                // A deck pill can be narrow (a tablet's right column, a 320 px
+                // phone). The label gives way there instead of overflowing.
+                Flexible(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppText.button.copyWith(color: foreground),
+                  ),
                 ),
               ],
             ),
@@ -96,38 +109,7 @@ class _PrimaryPillState extends State<PrimaryPill> {
   }
 }
 
-/// A 38 px tall, borderless text action (`Take a breath`). Always visible on the
-/// timer screen so the way out is never hidden.
-class TextAction extends StatelessWidget {
-  const TextAction({super.key, required this.label, required this.onPressed});
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppPalette p = AppPalette.of(context);
-    final bool enabled = onPressed != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onPressed,
-        child: SizedBox(
-          height: 38,
-          child: Center(
-            child: Text(
-              label,
-              style: AppText.body.copyWith(
-                fontWeight: FontWeight.w500,
-                color: enabled ? p.inkMuted : p.inkFaint.withAlpha(165),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
+/// The deck's reset square only has room for a glyph, so the same words it
+/// would have printed (`Take a breath`) live on as its tooltip and its
+/// accessibility label. That keeps the escape hatch spoken without spending a
+/// 38 px row on it. See [SquircleIconButton] in `atoms.dart`.
